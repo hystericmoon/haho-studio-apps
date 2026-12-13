@@ -1,0 +1,184 @@
+package com.example.data
+
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import com.example.BuildConfig
+import com.example.data.model.AppEntry
+import com.example.data.model.InstalledAppInfo
+
+class InstalledAppsReader(private val context: Context) {
+
+    private val demoOverrides = mutableMapOf<String, InstalledAppInfo>()
+    private var demoInitialized = false
+
+    fun readRealInstalledApps(catalog: List<AppEntry>): Map<String, InstalledAppInfo> {
+        val result = mutableMapOf<String, InstalledAppInfo>()
+        val pm = context.packageManager
+
+        catalog.forEach { app ->
+            val androidRelease = app.android ?: return@forEach
+            if (app.isSelf) {
+                result[app.id] = InstalledAppInfo(
+                    packageId = context.packageName,
+                    versionName = BuildConfig.VERSION_NAME,
+                    versionCode = BuildConfig.VERSION_CODE.toLong(),
+                    isSimulated = false
+                )
+            } else {
+                val info = getPackageInfoCompat(pm, androidRelease.packageId)
+                if (info != null) {
+                    result[app.id] = InstalledAppInfo(
+                        packageId = androidRelease.packageId,
+                        versionName = info.versionName ?: "1.0",
+                        versionCode = getVersionCodeCompat(info),
+                        isSimulated = false
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    fun countRealNonSelfInstalled(catalog: List<AppEntry>): Int {
+        val pm = context.packageManager
+        return catalog.count { app ->
+            val androidRelease = app.android
+            !app.isSelf && androidRelease != null && getPackageInfoCompat(pm, androidRelease.packageId) != null
+        }
+    }
+
+    fun readInstalledApps(
+        catalog: List<AppEntry>,
+        demoModeEnabled: Boolean
+    ): Map<String, InstalledAppInfo> {
+        val realInstalled = readRealInstalledApps(catalog)
+        if (!demoModeEnabled) {
+            return realInstalled
+        }
+        if (!demoInitialized) {
+            seedDemoState(catalog)
+        }
+        val merged = LinkedHashMap<String, InstalledAppInfo>(realInstalled)
+        demoOverrides.forEach { (appId, info) ->
+            if (!merged.containsKey(appId) || appId == "haho-store") {
+                merged[appId] = info
+            }
+        }
+        return merged
+    }
+
+    fun markSimulatedInstall(app: AppEntry) {
+        val androidRelease = app.android ?: return
+        demoOverrides[app.id] = InstalledAppInfo(
+            packageId = androidRelease.packageId,
+            versionName = androidRelease.versionName,
+            versionCode = androidRelease.versionCode.toLong(),
+            isSimulated = true
+        )
+    }
+
+    fun markSimulatedUninstall(appId: String) {
+        demoOverrides.remove(appId)
+    }
+
+    fun resetDemoState(catalog: List<AppEntry>) {
+        demoOverrides.clear()
+        demoInitialized = false
+        seedDemoState(catalog)
+    }
+
+    private fun seedDemoState(catalog: List<AppEntry>) {
+        demoInitialized = true
+        val byId = catalog.associateBy { it.id }
+
+        // Self-update available: installed v1.0.0 (code 1), catalog has v1.0.1 (code 2)
+        byId["haho-store"]?.android?.let {
+            demoOverrides["haho-store"] = InstalledAppInfo(
+                packageId = it.packageId,
+                versionName = "1.0.0",
+                versionCode = 1L,
+                isSimulated = true
+            )
+        }
+
+        // Pending updates (3 apps so "Update all" queue and badge count are immediately showcased)
+        byId["adwam"]?.android?.let {
+            demoOverrides["adwam"] = InstalledAppInfo(
+                packageId = it.packageId,
+                versionName = "1.32.1",
+                versionCode = (it.versionCode - 3).coerceAtLeast(1).toLong(),
+                isSimulated = true
+            )
+        }
+        byId["haho-learn"]?.android?.let {
+            demoOverrides["haho-learn"] = InstalledAppInfo(
+                packageId = it.packageId,
+                versionName = "1.10",
+                versionCode = (it.versionCode - 2).coerceAtLeast(1).toLong(),
+                isSimulated = true
+            )
+        }
+        byId["samar"]?.android?.let {
+            demoOverrides["samar"] = InstalledAppInfo(
+                packageId = it.packageId,
+                versionName = "1.2",
+                versionCode = (it.versionCode - 1).coerceAtLeast(1).toLong(),
+                isSimulated = true
+            )
+        }
+
+        // Installed and up-to-date apps ("Open" CTA and "Up to date" section in Updates tab)
+        byId["ikhfa"]?.android?.let {
+            demoOverrides["ikhfa"] = InstalledAppInfo(
+                packageId = it.packageId,
+                versionName = it.versionName,
+                versionCode = it.versionCode.toLong(),
+                isSimulated = true
+            )
+        }
+        byId["ufuq"]?.android?.let {
+            demoOverrides["ufuq"] = InstalledAppInfo(
+                packageId = it.packageId,
+                versionName = it.versionName,
+                versionCode = it.versionCode.toLong(),
+                isSimulated = true
+            )
+        }
+    }
+
+    fun canRequestPackageInstalls(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun supportsSilentUpdates(): Boolean {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getPackageInfoCompat(pm: PackageManager, packageId: String): PackageInfo? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(packageId, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                pm.getPackageInfo(packageId, 0)
+            }
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getVersionCodeCompat(info: PackageInfo): Long {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            info.versionCode.toLong()
+        }
+    }
+}

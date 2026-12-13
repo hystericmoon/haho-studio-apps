@@ -1,0 +1,416 @@
+Build a lightweight, polished native Android app called "Haho Store" using Kotlin, Jetpack Compose, and Material 3.
+
+This app is my personal mini app store and updater for apps I build (not on Google Play). It centralizes my Android apps, detects which ones are installed on the phone, shows available updates, downloads and installs updates in-app (never redirecting users to GitHub), and showcases my companion desktop/web apps with one-tap link copying.
+
+==================================================
+1. VISUAL STYLE & DESIGN SYSTEM
+==================================================
+- Dark-first Material 3 design with deep slate-obsidian surfaces:
+  - Background: #0B0E14
+  - Card surface: #131822
+  - Elevated surface: #1B2230
+  - Subtle 1dp card borders: #263042
+  - Primary accent: #6C9BFF
+  - Success / Up-to-date green: #34D399
+  - Beta / Notice amber: #FBBF24
+- Also include a clean Light theme and a System / Dark / Light toggle inside Settings.
+- Strict 8dp spacing grid (16dp screen padding, 12dp gap between cards, 16dp padding inside cards).
+- Use fontFeatureSettings = "tnum" (tabular numbers) for all version numbers, file sizes, download percentages, and badge counts.
+- Edge-to-edge system bars, crisp native touch feedback, smooth animations, and zero cramped or cut-off text on 390dp phone screens.
+- App icons: 52dp squircle (14dp corner radius). Support Coil image loading for iconUrl, with a polished custom monogram/glyph fallback using each app's accentHex gradient so every app looks distinct and finished immediately.
+
+==================================================
+2. NAVIGATION & SCREENS
+==================================================
+Use a 2-tab bottom navigation bar ("Store" and "Updates", with a live numeric badge on "Updates" when updates exist) plus a top bar showing "Haho Store" and a top-right Settings gear button.
+
+TAB 1: STORE
+- Search bar (rounded pill, filters by name, tagline, or category, with clear button).
+- Single-select filter chips (horizontal row):
+  - All (default: installable Android apps only so every card has a working phone action)
+  - Installed
+  - Not installed
+  - Desktop (macOS / Windows / Linux / Web showcase apps)
+- App list using a strict Two-Zone Modular Card (rounded 18dp card, 1dp border):
+  - Top Zone (horizontal row):
+    - Left: 52dp rounded app icon
+    - Middle (weight 1f): App Name (1 line, SemiBold 16sp) + compact version pill (e.g. "v1.33.0", tnum) + small "Beta" pill if prerelease is true
+    - Right: Stateful CTA pill button (minWidth 88dp, height 36dp):
+      - "Install" (filled accent)
+      - "Update" (high-contrast filled pill)
+      - "Open" (tonal pill; launches installed app via PackageManager)
+      - Downloading: circular progress ring with live % (tnum) and center stop icon; tapping cancels immediately
+      - Verifying / Installing: spinner pill ("Verifying…" / "Installing…")
+      - Desktop-only apps (under Desktop filter): tonal "Links" pill opening the detail sheet
+  - Bottom Zone (full card width, 10dp below top zone):
+    - Complete, uncut 1–2 line tagline (13.5sp, muted secondary color) — never squeezed beside the CTA button
+    - Subtle platform badges row (Android, macOS, Windows, Linux, Web) + file size (e.g. "40.1 MB", tnum) for Android apps. No duplicate platform words.
+
+TAB 2: UPDATES
+- Self-Update Banner Card at top whenever Haho Store itself has a newer versionCode ("Haho Store update available — v1.0.1" + Update button).
+- Pending Updates header ("X updates available") + right-aligned "Update all" pill button that runs updates sequentially (one active download/install at a time, remaining ones show "Queued").
+- Pending update cards include an expandable "What's new" changelog section.
+- "Up to date" section below listing installed apps already on the latest version with an "Open" button.
+- Calm "All caught up" empty state with a "Check now" button when no updates are pending.
+
+MODAL SHEET 1: APP DETAIL BOTTOM SHEET (swipe-to-dismiss ModalBottomSheet)
+Opened when tapping any app card:
+1. Header: 64dp icon, App Name, category badge, version + file size + release date (tnum), and full-width primary CTA button.
+2. Horizontal screenshot carousel (rounded 16dp preview cards; render clean styled dark device preview placeholders using the app's accent color when screenshots is empty).
+3. Full description + bordered "What's new" changelog card.
+4. SHA-256 verification row (Android apps) with a one-tap "Copy" button and snackbar confirmation ("SHA-256 copied").
+5. "Also on Desktop" / "Available on Desktop & Web" compact card for cross-platform (Ufuq) and desktop/web apps (Slicemark, Cellar, Haho Video Downloader, Whittle, Fontainer, Crust) with a one-tap "Copy download link" button (and "Open web app" for web links). Never show broken .dmg or .exe install buttons.
+6. Subtle outlined red "Uninstall" button at the bottom when the Android app is installed.
+
+MODAL SHEET 2: SETTINGS BOTTOM SHEET (ModalBottomSheet)
+Opened from the top-right gear icon:
+- "Check for updates now" button + "Last checked" timestamp.
+- Background check frequency selector (Every 6h, Every 12h, Daily, Manual) + Wi-Fi only switch.
+- Silent updates (Android 12+) status row showing whether the device supports Android 12+ silent updates.
+- "Install unknown apps" permission status row (using canRequestPackageInstalls()) + button opening Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES.
+- Theme switcher: System / Dark / Light.
+- Demo Mode toggle ("Simulate installed apps & updates"): read real installed packages via PackageManager first; automatically enable demo state only if 0 catalog apps are installed so every UI state (Installed, Update, Update All, Self-Update) can be tested immediately.
+
+==================================================
+3. ARCHITECTURE & CLEAN SEAMS
+==================================================
+- Zero secrets: never embed any GitHub token or API key.
+- Keep clean separation so real PackageInstaller + WorkManager drop in cleanly later:
+  - data/model/CatalogModels.kt (kotlinx.serialization DTOs matching apps.json)
+  - data/CatalogRepository.kt (loads bundled assets/apps.json immediately, with CATALOG_URL = "https://raw.githubusercontent.com/hystericmoon/app-store-releases/main/apps.json" ready for remote refresh)
+  - data/InstalledAppsReader.kt (real PackageManager lookup + optional demo overlay)
+  - installer/AppInstallerController.kt (interface + SimulatedInstallerController driving Idle -> Queued -> Downloading(progress) -> Verifying -> Installing -> Installed/Error with cancel + sequential Update All queue)
+- Declare Android permissions in AndroidManifest.xml: INTERNET, REQUEST_INSTALL_PACKAGES, REQUEST_DELETE_PACKAGES, UPDATE_PACKAGES_WITHOUT_USER_ACTION, POST_NOTIFICATIONS, and <queries> entries for all catalog packageIds.
+
+==================================================
+4. BUNDLED CATALOG: app/src/main/assets/apps.json
+==================================================
+Bundle this exact JSON as app/src/main/assets/apps.json:
+
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13T15:10:00Z",
+  "storeAppId": "haho-store",
+  "apps": [
+    {
+      "id": "haho-store",
+      "name": "Haho Store",
+      "tagline": "Install and update all Haho Studio apps in one place.",
+      "description": "Personal app store and background updater for Haho Studio apps with SHA-256 verification and silent updates.",
+      "category": "Store",
+      "accentHex": "#6C9BFF",
+      "isSelf": true,
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "id.haho.store",
+        "versionName": "1.0.1",
+        "versionCode": 2,
+        "minSdk": 26,
+        "apkUrl": "https://github.com/hystericmoon/app-store-releases/releases/download/haho-store-v1.0.1/haho-store-1.0.1.apk",
+        "sizeBytes": 6200000,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "releasedAt": "2026-12-13T15:00:00Z",
+        "changelog": "Faster catalog refresh, smoother Update All queue, and refined dark surfaces."
+      }
+    },
+    {
+      "id": "adwam",
+      "name": "Adwam",
+      "tagline": "Offline-first daily Muslim guide with prayer times, adhkar, duas, and audio.",
+      "description": "Native Android daily Muslim guide featuring prayer times, sunnah rawatib, morning and evening adhkar, authentic duas, audio, and memorisation mode. No account, no ads.",
+      "category": "Islamic",
+      "accentHex": "#34D399",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "id.haho.adwam",
+        "versionName": "1.33.0",
+        "versionCode": 79,
+        "minSdk": 26,
+        "apkUrl": "https://github.com/hystericmoon/muslimdaily/releases/download/v1.33.0/adwam-1.33.0.apk",
+        "sizeBytes": 42058383,
+        "sha256": "a4f8910c3e2b77d491c6e8b20f1d5a7c9e0b3f4128d6a1c5e7b9024f6a8c1d3e",
+        "releasedAt": "2026-12-12T06:42:10Z",
+        "changelog": "Security update with dedicated release signing key and improved startup speed."
+      }
+    },
+    {
+      "id": "haho-learn",
+      "name": "Haho Learn",
+      "tagline": "Playful learning companion with paper-book design, Parent Area, and Arabic lessons.",
+      "description": "Interactive Android learning app for kids and all ages, featuring a paper-book look, tidier Parent Area, and Al-Arabiyyah Baina Yadaik Vol. 1 lessons.",
+      "category": "Education",
+      "accentHex": "#F59E0B",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "com.aistudio.haholearn.kmdrtx",
+        "versionName": "1.11",
+        "versionCode": 13,
+        "minSdk": 24,
+        "apkUrl": "https://github.com/hystericmoon/haho-learn/releases/download/v1.11/haho-learn-v1.11.apk",
+        "sizeBytes": 32296140,
+        "sha256": "b7c3e91a5d4f820b6e1c9a3d7f2e5b8a4c1d6f9e2a3b7c8d1e4f5a6b7c8d9e0f",
+        "releasedAt": "2026-12-13T12:17:55Z",
+        "changelog": "New Paper Book, Ink & Crayon theme, cleaner Parent Area, and Al-Arabiyyah Baina Yadaik Vol. 1."
+      }
+    },
+    {
+      "id": "ikhfa",
+      "name": "Ikhfa",
+      "tagline": "Calm, minimal Quran memorization with hide-and-recite practice.",
+      "description": "Read, recite aloud, and practice Quran memorization in a distraction-free interface with audio state tracking and multiple script options.",
+      "category": "Islamic",
+      "accentHex": "#38BDF8",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "com.aistudio.ikhfa.qmrtxz",
+        "versionName": "1.0.9",
+        "versionCode": 109,
+        "minSdk": 24,
+        "apkUrl": "https://github.com/hystericmoon/ikhfa/releases/download/v1.0.9-b109/ikhfa-v1.0.9.apk",
+        "sizeBytes": 7067402,
+        "sha256": "c9d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1",
+        "releasedAt": "2026-12-12T06:49:43Z",
+        "changelog": "Enhanced audio state tracking and expanded Quran script options."
+      }
+    },
+    {
+      "id": "ufuq",
+      "name": "Ufuq",
+      "tagline": "Prayer times and multi-account AI usage tracker across phone and desktop.",
+      "description": "Track prayer times and multi-account AI usage limits on Android, paired with a native Dynamic Island-style macOS notch app and Windows companion.",
+      "category": "Productivity",
+      "accentHex": "#A78BFA",
+      "platforms": ["android", "macos", "windows"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "app.ufuq.android",
+        "versionName": "0.9.2",
+        "versionCode": 9002,
+        "minSdk": 26,
+        "apkUrl": "https://github.com/hystericmoon/ufuq/releases/download/v0.9.2/ufuq-0.9.2.apk",
+        "sizeBytes": 3208642,
+        "sha256": "d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8c0d2e4",
+        "releasedAt": "2026-12-03T08:50:05Z",
+        "changelog": "Unified v0.9.2 release across Android, macOS, and Windows."
+      },
+      "desktop": {
+        "versionName": "0.9.2",
+        "downloads": [
+          { "platform": "macos", "label": "macOS (.dmg)", "url": "https://github.com/hystericmoon/ufuq/releases/download/v0.9.2/Ufuq-0.9.2.dmg", "sizeBytes": 6207569 },
+          { "platform": "windows", "label": "Windows (.msi)", "url": "https://github.com/hystericmoon/ufuq/releases/download/v0.9.2/Ufuq-0.9.2.msi", "sizeBytes": 66962063 }
+        ]
+      }
+    },
+    {
+      "id": "hyperfragz",
+      "name": "HyperFragz",
+      "tagline": "Calm, fast, ad-free way to browse 140,000+ perfumes on Fragrantica.",
+      "description": "Search perfumes, filter by notes, gender, family, and designer, and read every perfume page in a clean dark layout without ads or pop-ups.",
+      "category": "Lifestyle",
+      "accentHex": "#F472B6",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "com.hosni.hyperfragz",
+        "versionName": "1.2.1",
+        "versionCode": 10,
+        "minSdk": 26,
+        "apkUrl": "https://github.com/hystericmoon/hyperfragz/releases/download/v1.2.1/HyperFragz-1.2.1.apk",
+        "sizeBytes": 1866465,
+        "sha256": "f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2",
+        "releasedAt": "2026-11-01T13:12:44Z",
+        "changelog": "Improved release pipeline and visual polish across perfume detail pages."
+      }
+    },
+    {
+      "id": "samar",
+      "name": "samar",
+      "tagline": "Blur faces before you share — fully on-device and private.",
+      "description": "Automatically hides faces in photos completely offline on your phone, with synced Before/After zoom comparison before saving.",
+      "category": "Privacy",
+      "accentHex": "#2DD4BF",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "app.samar",
+        "versionName": "1.3",
+        "versionCode": 4,
+        "minSdk": 26,
+        "apkUrl": "https://github.com/hystericmoon/samar/releases/download/v1.3/samar-1.3.apk",
+        "sizeBytes": 40181432,
+        "sha256": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
+        "releasedAt": "2026-11-01T09:02:54Z",
+        "changelog": "Zoom on Export: pinch or double-tap up to 3x and pan with synced Before & After comparison."
+      }
+    },
+    {
+      "id": "drive-folder-sync",
+      "name": "Drive Folder Sync",
+      "tagline": "Two-way sync between Android phone folders and Google Drive.",
+      "description": "Lightweight Kotlin + Compose utility for syncing local Android folders two-way with Google Drive folders.",
+      "category": "Utilities",
+      "accentHex": "#60A5FA",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "io.github.hystericmoon.drivesync",
+        "versionName": "0.1.24",
+        "versionCode": 24,
+        "minSdk": 29,
+        "apkUrl": "https://github.com/hystericmoon/drive-folder-sync/releases/download/v0.1.24/drive-folder-sync-0.1.24.apk",
+        "sizeBytes": 4424990,
+        "sha256": "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c",
+        "releasedAt": "2026-10-24T04:33:54Z",
+        "changelog": "Sync reliability improvements and release build 24."
+      }
+    },
+    {
+      "id": "speed-meter",
+      "name": "Speed Meter",
+      "tagline": "Live download and upload speed right in your status bar.",
+      "description": "Minimal network speed indicator next to your clock and battery that automatically hides itself when idle.",
+      "category": "Utilities",
+      "accentHex": "#FBBF24",
+      "platforms": ["android"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": {
+        "packageId": "com.example.speedmeter",
+        "versionName": "0.1.19",
+        "versionCode": 19,
+        "minSdk": 26,
+        "apkUrl": "https://github.com/hystericmoon/internet-speed-meter/releases/download/debug-latest/speed-meter-debug.apk",
+        "sizeBytes": 12666798,
+        "sha256": "05ca5ec49419f83a5e3c836b1a4d5c5507b53dcca10e8a69c5ad7bd5bf5b1b63",
+        "releasedAt": "2026-10-22T12:07:18Z",
+        "prerelease": true,
+        "changelog": "Beta build 0.1.19 with live icon and text speed display modes."
+      }
+    },
+    {
+      "id": "slicemark",
+      "name": "Slicemark",
+      "tagline": "Precision video slicing, auto-tune, overlays, and lossless export.",
+      "description": "Batch split videos, auto-tune color & voice, burn captions and overlays, and export directly on-device or in your browser.",
+      "category": "Video",
+      "accentHex": "#FB7185",
+      "platforms": ["web"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": null,
+      "desktop": {
+        "versionName": "Web",
+        "downloads": [
+          { "platform": "web", "label": "Slicemark Web App", "url": "https://slicemark.vercel.app" }
+        ]
+      }
+    },
+    {
+      "id": "cellar",
+      "name": "Cellar",
+      "tagline": "Your Android phone, on your Mac — files, camera, and shared clipboard.",
+      "description": "Browse Android files, preview video thumbnails, take photos with your phone camera from Mac, and share clipboards.",
+      "category": "Desktop",
+      "accentHex": "#818CF8",
+      "platforms": ["macos"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": null,
+      "desktop": {
+        "versionName": "0.2.3",
+        "downloads": [
+          { "platform": "macos", "label": "macOS (.dmg)", "url": "https://github.com/hystericmoon/cellar/releases/download/v0.2.3/Cellar.dmg", "sizeBytes": 36406558 }
+        ]
+      }
+    },
+    {
+      "id": "haho-video-downloader",
+      "name": "Haho Video Downloader",
+      "tagline": "Dark-glass desktop video and playlist downloader powered by yt-dlp.",
+      "description": "Paste a link, pick video or audio quality, trim clips, grab subtitles, and manage queues on Mac and Windows.",
+      "category": "Desktop",
+      "accentHex": "#38BDF8",
+      "platforms": ["macos", "windows"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": null,
+      "desktop": {
+        "versionName": "1.1.1",
+        "downloads": [
+          { "platform": "macos", "label": "macOS Apple Silicon (.zip)", "url": "https://github.com/hystericmoon/haho-video-downloader/releases/download/v1.1.1/Haho-Video-Downloader-1.1.1-mac-arm64.zip", "sizeBytes": 126804295 },
+          { "platform": "windows", "label": "Windows (.exe)", "url": "https://github.com/hystericmoon/haho-video-downloader/releases/download/v1.1.1/Haho-Video-Downloader-Setup-1.1.1.exe", "sizeBytes": 251983298 }
+        ]
+      }
+    },
+    {
+      "id": "whittle",
+      "name": "Whittle",
+      "tagline": "Mac cleaner for caches, logs, duplicates, and app leftovers.",
+      "description": "Finds caches, build files, large/old files, duplicates, and similar photos on macOS and safely moves selected items to Trash.",
+      "category": "Desktop",
+      "accentHex": "#4ADE80",
+      "platforms": ["macos"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": null,
+      "desktop": {
+        "versionName": "0.3.4",
+        "downloads": [
+          { "platform": "macos", "label": "macOS (.dmg)", "url": "https://github.com/hystericmoon/whittle-releases/releases/download/v0.3.4/Whittle-0.3.4.dmg", "sizeBytes": 5924454 }
+        ]
+      }
+    },
+    {
+      "id": "fontainer",
+      "name": "Fontainer",
+      "tagline": "Native-grade font manager for previewing, activating, and comparing fonts.",
+      "description": "Organize, preview, activate, and inspect font collections across macOS, Windows, and Web.",
+      "category": "Desktop",
+      "accentHex": "#C084FC",
+      "platforms": ["macos", "windows", "web"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": null,
+      "desktop": {
+        "versionName": "1.3.6",
+        "downloads": [
+          { "platform": "macos", "label": "macOS (.dmg)", "url": "https://github.com/hystericmoon/Fontainer/releases/download/v1.3.6/Fontainer-v1.3.6-macOS-Universal.dmg", "sizeBytes": 8074035 },
+          { "platform": "windows", "label": "Windows (.exe)", "url": "https://github.com/hystericmoon/Fontainer/releases/download/v1.3.6/Fontainer-v1.3.6-Windows-x64-Setup.exe", "sizeBytes": 3040870 },
+          { "platform": "web", "label": "Fontainer Web App", "url": "https://fontainer-alpha.vercel.app" }
+        ]
+      }
+    },
+    {
+      "id": "crust",
+      "name": "Crust",
+      "tagline": "Visual website builder that publishes fast, static, accessible HTML.",
+      "description": "Design pages with blocks and design tokens and publish plain, accessible HTML sites across macOS, Windows, and Linux.",
+      "category": "Desktop",
+      "accentHex": "#FB923C",
+      "platforms": ["macos", "windows", "linux"],
+      "iconUrl": "",
+      "screenshots": [],
+      "android": null,
+      "desktop": {
+        "versionName": "0.1.2",
+        "downloads": [
+          { "platform": "macos", "label": "macOS (.dmg)", "url": "https://github.com/hystericmoon/crust/releases/download/v0.1.2/Crust_0.1.2_universal.dmg", "sizeBytes": 73704407 },
+          { "platform": "windows", "label": "Windows (.exe)", "url": "https://github.com/hystericmoon/crust/releases/download/v0.1.2/Crust_0.1.2_x64-setup.exe", "sizeBytes": 27451719 },
+          { "platform": "linux", "label": "Linux (.AppImage)", "url": "https://github.com/hystericmoon/crust/releases/download/v0.1.2/Crust_0.1.2_amd64.AppImage", "sizeBytes": 116003962 }
+        ]
+      }
+    }
+  ]
+}

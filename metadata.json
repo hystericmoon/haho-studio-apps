@@ -1,0 +1,6 @@
+{
+  "name": "Haho Store",
+  "description": "Personal mini app store and updater for Haho Studio Android, desktop, and web apps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

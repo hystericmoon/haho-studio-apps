@@ -1,0 +1,84 @@
+<resources>
+    <string name="app_name">Haho Store</string>
+    <string name="tab_store">Store</string>
+    <string name="tab_updates">Updates</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_search">Search apps</string>
+    <string name="cd_cancel_download">Cancel download</string>
+    <string name="cd_copy_sha">Copy SHA-256 checksum</string>
+    <string name="cd_expand_changelog">Toggle changelog</string>
+    <string name="search_placeholder">Search apps, categories…</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_installed">Installed</string>
+    <string name="filter_not_installed">Not installed</string>
+    <string name="filter_desktop">Desktop</string>
+
+    <string name="cta_install">Install</string>
+    <string name="cta_update">Update</string>
+    <string name="cta_open">Open</string>
+    <string name="cta_links">Links</string>
+    <string name="cta_queued">Queued</string>
+    <string name="cta_verifying">Verifying…</string>
+    <string name="cta_installing">Installing…</string>
+    <string name="cta_retry">Retry</string>
+    <string name="cta_uninstall">Uninstall</string>
+    <string name="cta_update_all">Update all</string>
+    <string name="cta_check_now">Check now</string>
+    <string name="cta_checking">Checking…</string>
+
+    <string name="badge_beta">Beta</string>
+    <string name="self_update_title">Haho Store update available</string>
+    <string name="updates_available_singular">1 update available</string>
+    <string name="updates_available_plural">%1$d updates available</string>
+    <string name="section_up_to_date">Up to date</string>
+    <string name="section_whats_new">What\'s new</string>
+    <string name="all_caught_up_title">All caught up</string>
+    <string name="all_caught_up_subtitle">Every installed Haho Studio app is running the latest release.</string>
+    <string name="empty_search_title">No matching apps</string>
+    <string name="empty_search_subtitle">Try a different keyword or switch filters.</string>
+    <string name="empty_installed_title">No apps installed yet</string>
+    <string name="empty_installed_subtitle">Install an app from the catalog or enable Demo Mode in Settings to preview states.</string>
+
+    <string name="detail_about">About</string>
+    <string name="detail_sha256_label">SHA-256 verification</string>
+    <string name="detail_copy">Copy</string>
+    <string name="detail_sha_copied">SHA-256 copied</string>
+    <string name="detail_link_copied">Download link copied</string>
+    <string name="detail_also_on_desktop">Also on Desktop</string>
+    <string name="detail_available_desktop_web">Available on Desktop &amp; Web</string>
+    <string name="detail_copy_download_link">Copy download link</string>
+    <string name="detail_open_web_app">Open web app</string>
+    <string name="detail_released">Released %1$s</string>
+    <string name="detail_min_sdk">Android %1$s+</string>
+    <string name="detail_installed_version">Installed v%1$s</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_check_updates">Check for updates now</string>
+    <string name="settings_last_checked">Last checked: %1$s</string>
+    <string name="settings_last_checked_never">Not checked yet</string>
+    <string name="settings_frequency_title">Background checks</string>
+    <string name="settings_wifi_only">Wi-Fi only downloads</string>
+    <string name="settings_wifi_only_subtitle">Wait for an unmetered network before downloading updates</string>
+    <string name="settings_silent_updates">Silent updates (Android 12+)</string>
+    <string name="settings_silent_supported">Supported on this device</string>
+    <string name="settings_silent_unsupported">Requires Android 12 or newer</string>
+    <string name="settings_unknown_apps">Install unknown apps</string>
+    <string name="settings_unknown_allowed">Allowed</string>
+    <string name="settings_unknown_needed">Permission needed</string>
+    <string name="settings_unknown_action">Manage</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_demo_mode">Demo Mode</string>
+    <string name="settings_demo_mode_subtitle">Simulate installed apps &amp; updates to test every store state</string>
+    <string name="settings_version_footer">Haho Store v%1$s (build %2$d) • Zero trackers</string>
+
+    <string name="snackbar_catalog_updated">Catalog refreshed</string>
+    <string name="snackbar_catalog_offline">Using bundled catalog (offline)</string>
+    <string name="snackbar_uninstalled">%1$s uninstalled</string>
+    <string name="snackbar_installed">%1$s installed</string>
+    <string name="snackbar_updated">%1$s updated to v%2$s</string>
+    <string name="snackbar_cancelled">Download cancelled</string>
+    <string name="snackbar_opened_demo">Launched %1$s (Demo Mode)</string>
+    <string name="snackbar_cannot_open">Could not launch %1$s</string>
+</resources>

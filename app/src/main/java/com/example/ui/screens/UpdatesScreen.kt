@@ -1,0 +1,444 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.model.StoreAppItem
+import com.example.ui.StoreUiState
+import com.example.ui.components.AppActionButton
+import com.example.ui.components.AppIconBadge
+import com.example.ui.components.AppStoreCard
+import com.example.ui.theme.HahoTheme
+import com.example.ui.theme.tabular
+
+@Composable
+fun UpdatesScreen(
+    uiState: StoreUiState,
+    onAppClick: (StoreAppItem) -> Unit,
+    onInstallOrUpdate: (StoreAppItem) -> Unit,
+    onUpdateAll: () -> Unit,
+    onOpenApp: (StoreAppItem) -> Unit,
+    onCancelInstall: (String) -> Unit,
+    onCheckNow: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = HahoTheme.colors
+    val hasSelfUpdate = uiState.selfUpdateItem != null
+    val hasPendingUpdates = uiState.pendingUpdateItems.isNotEmpty()
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 720.dp)
+                .testTag("updates_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 28.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Self-Update Banner Card
+            uiState.selfUpdateItem?.let { selfItem ->
+                item(key = "self_update_banner") {
+                    SelfUpdateBannerCard(
+                        item = selfItem,
+                        onCardClick = { onAppClick(selfItem) },
+                        onUpdate = { onInstallOrUpdate(selfItem) },
+                        onOpen = { onOpenApp(selfItem) },
+                        onCancel = { onCancelInstall(selfItem.entry.id) }
+                    )
+                }
+            }
+
+            if (hasPendingUpdates) {
+                item(key = "pending_updates_header") {
+                    PendingUpdatesHeader(
+                        count = uiState.pendingUpdateItems.size,
+                        isRunning = uiState.isUpdateAllRunning,
+                        onUpdateAll = onUpdateAll
+                    )
+                }
+
+                items(
+                    items = uiState.pendingUpdateItems,
+                    key = { "pending_${it.entry.id}" }
+                ) { item ->
+                    AppStoreCard(
+                        item = item,
+                        onCardClick = { onAppClick(item) },
+                        onInstallOrUpdate = { onInstallOrUpdate(item) },
+                        onOpen = { onOpenApp(item) },
+                        onCancel = { onCancelInstall(item.entry.id) },
+                        showExpandableChangelog = true
+                    )
+                }
+            } else if (!hasSelfUpdate) {
+                item(key = "all_caught_up") {
+                    AllCaughtUpCard(
+                        isChecking = uiState.isRefreshing,
+                        onCheckNow = onCheckNow
+                    )
+                }
+            }
+
+            // Up to date section
+            if (uiState.upToDateItems.isNotEmpty()) {
+                item(key = "up_to_date_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(colors.success)
+                        )
+                        Text(
+                            text = stringResource(R.string.section_up_to_date),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "${uiState.upToDateItems.size}",
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            color = colors.textMuted
+                        )
+                    }
+                }
+
+                items(
+                    items = uiState.upToDateItems,
+                    key = { "uptodate_${it.entry.id}" }
+                ) { item ->
+                    AppStoreCard(
+                        item = item,
+                        onCardClick = { onAppClick(item) },
+                        onInstallOrUpdate = { onInstallOrUpdate(item) },
+                        onOpen = { onOpenApp(item) },
+                        onCancel = { onCancelInstall(item.entry.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelfUpdateBannerCard(
+    item: StoreAppItem,
+    onCardClick: () -> Unit,
+    onUpdate: () -> Unit,
+    onOpen: () -> Unit,
+    onCancel: () -> Unit
+) {
+    val colors = HahoTheme.colors
+    val shape = RoundedCornerShape(18.dp)
+    val targetVersion = item.entry.android?.versionName.orEmpty()
+    val changelog = item.entry.android?.changelog.orEmpty()
+
+    Surface(
+        shape = shape,
+        color = colors.accentContainer,
+        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.50f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(onClick = onCardClick)
+            .testTag("self_update_banner_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            colors.accent.copy(alpha = 0.16f),
+                            colors.accentContainer.copy(alpha = 0.0f)
+                        )
+                    )
+                )
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppIconBadge(
+                    app = item.entry,
+                    size = 44.dp,
+                    cornerRadius = 12.dp
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "STORE UPDATE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = colors.accent
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${stringResource(R.string.self_update_title)} — v$targetVersion",
+                        style = MaterialTheme.typography.titleSmall.tabular(),
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                AppActionButton(
+                    item = item,
+                    onInstallOrUpdate = onUpdate,
+                    onOpen = onOpen,
+                    onCancel = onCancel,
+                    onOpenLinks = onCardClick
+                )
+            }
+
+            if (changelog.isNotBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = changelog,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendingUpdatesHeader(
+    count: Int,
+    isRunning: Boolean,
+    onUpdateAll: () -> Unit
+) {
+    val colors = HahoTheme.colors
+    val titleText = if (count == 1) {
+        stringResource(R.string.updates_available_singular)
+    } else {
+        stringResource(R.string.updates_available_plural, count)
+    }
+    val pillShape = RoundedCornerShape(percent = 50)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = titleText,
+            style = MaterialTheme.typography.titleSmall.tabular(),
+            color = colors.textPrimary
+        )
+
+        Surface(
+            shape = pillShape,
+            color = if (isRunning) colors.elevatedSurface else colors.accent,
+            border = if (isRunning) BorderStroke(1.dp, colors.cardBorder) else null,
+            modifier = Modifier
+                .height(36.dp)
+                .clip(pillShape)
+                .clickable(
+                    enabled = !isRunning,
+                    role = Role.Button,
+                    onClick = onUpdateAll
+                )
+                .testTag("update_all_button")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (isRunning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.accent
+                    )
+                }
+                Text(
+                    text = if (isRunning) "Updating…" else stringResource(R.string.cta_update_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isRunning) colors.textSecondary else colors.onAccent
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllCaughtUpCard(
+    isChecking: Boolean,
+    onCheckNow: () -> Unit
+) {
+    val colors = HahoTheme.colors
+    val cardShape = RoundedCornerShape(18.dp)
+    val buttonShape = RoundedCornerShape(percent = 50)
+
+    Surface(
+        shape = cardShape,
+        color = colors.cardSurface,
+        border = BorderStroke(1.dp, colors.cardBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("all_caught_up_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(colors.successContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = colors.success,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = stringResource(R.string.all_caught_up_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = stringResource(R.string.all_caught_up_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Surface(
+                shape = buttonShape,
+                color = colors.elevatedSurface,
+                border = BorderStroke(1.dp, colors.cardBorder),
+                modifier = Modifier
+                    .height(42.dp)
+                    .clip(buttonShape)
+                    .clickable(
+                        enabled = !isChecking,
+                        role = Role.Button,
+                        onClick = onCheckNow
+                    )
+                    .testTag("updates_check_now_button")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (isChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = colors.accent
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = if (isChecking) {
+                            stringResource(R.string.cta_checking)
+                        } else {
+                            stringResource(R.string.cta_check_now)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.textPrimary
+                    )
+                }
+            }
+        }
+    }
+}
