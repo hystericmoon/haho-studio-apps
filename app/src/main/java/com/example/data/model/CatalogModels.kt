@@ -54,6 +54,13 @@ data class AppEntry(
 
     val isPrerelease: Boolean
         get() = android?.prerelease == true
+
+    val isNewRelease: Boolean
+        get() = android?.releasedAt?.let { CatalogFormatters.isWithinDays(it, 7) } == true
+
+    val shareUrl: String
+        get() = android?.apkUrl?.takeIf { it.isNotBlank() }
+            ?: desktop?.downloads?.firstOrNull()?.url.orEmpty()
 }
 
 @Immutable
@@ -92,7 +99,8 @@ data class InstalledAppInfo(
     val packageId: String,
     val versionName: String,
     val versionCode: Long,
-    val isSimulated: Boolean = false
+    val isSimulated: Boolean = false,
+    val isInstalledByStore: Boolean = false
 )
 
 enum class StoreFilter {
@@ -220,6 +228,23 @@ object CatalogFormatters {
             releaseDateFormatter.get()?.format(parsed) ?: isoTimestamp.take(10)
         } catch (_: Exception) {
             isoTimestamp.take(10)
+        }
+    }
+
+    fun isWithinDays(
+        isoTimestamp: String,
+        days: Int,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (isoTimestamp.isBlank() || days <= 0) return false
+        return try {
+            val parsed = isoUtcParser.get()?.parse(isoTimestamp) ?: return false
+            val ageMs = nowMs - parsed.time
+            val maxAgeMs = days.toLong() * 24L * 60L * 60L * 1000L
+            // Allow up to 24h clock/timezone lead so brand-new UTC releases show "New" immediately
+            ageMs >= -24L * 60L * 60L * 1000L && ageMs <= maxAgeMs
+        } catch (_: Exception) {
+            false
         }
     }
 

@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,14 +27,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.StoreAppItem
@@ -50,6 +51,8 @@ import com.example.ui.StoreUiState
 import com.example.ui.components.AppActionButton
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.AppStoreCard
+import com.example.ui.components.liquidGlass
+import com.example.ui.components.springClickable
 import com.example.ui.theme.HahoTheme
 import com.example.ui.theme.tabular
 
@@ -63,6 +66,7 @@ fun UpdatesScreen(
     onOpenApp: (StoreAppItem) -> Unit,
     onCancelInstall: (String) -> Unit,
     onCheckNow: () -> Unit,
+    bottomNavClearance: Dp = 104.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
@@ -84,9 +88,9 @@ fun UpdatesScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 8.dp,
-                bottom = 28.dp
+                bottom = bottomNavClearance
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Self-Update Banner Card
             uiState.selfUpdateItem?.let { selfItem ->
@@ -187,18 +191,26 @@ private fun SelfUpdateBannerCard(
     onCancel: () -> Unit
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(28.dp)
     val targetVersion = item.entry.android?.versionName.orEmpty()
     val changelog = item.entry.android?.changelog.orEmpty()
 
-    Surface(
-        shape = shape,
-        color = colors.accentContainer,
-        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.50f)),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onCardClick)
+            .liquidGlass(
+                shape = shape,
+                tintColor = colors.accentContainer,
+                surfaceAlpha = if (colors.isDark) 0.80f else 0.88f,
+                accentRim = colors.accent,
+                shadowElevation = 16.dp
+            )
+            .springClickable(
+                pressedScale = 0.985f,
+                role = Role.Button,
+                hapticOnClick = false,
+                onClick = onCardClick
+            )
             .testTag("self_update_banner_card")
     ) {
         Column(
@@ -207,8 +219,8 @@ private fun SelfUpdateBannerCard(
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            colors.accent.copy(alpha = 0.16f),
-                            colors.accentContainer.copy(alpha = 0.0f)
+                            colors.accent.copy(alpha = 0.18f),
+                            Color.Transparent
                         )
                     )
                 )
@@ -220,8 +232,8 @@ private fun SelfUpdateBannerCard(
             ) {
                 AppIconBadge(
                     app = item.entry,
-                    size = 44.dp,
-                    cornerRadius = 12.dp
+                    size = 46.dp,
+                    cornerRadius = 14.dp
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -303,19 +315,42 @@ private fun PendingUpdatesHeader(
             color = colors.textPrimary
         )
 
-        Surface(
-            shape = pillShape,
-            color = if (isRunning) colors.elevatedSurface else colors.accent,
-            border = if (isRunning) BorderStroke(1.dp, colors.cardBorder) else null,
-            modifier = Modifier
-                .height(36.dp)
+        val btnModifier = if (isRunning) {
+            Modifier
+                .height(38.dp)
+                .liquidGlass(
+                    shape = pillShape,
+                    tintColor = colors.elevatedSurface,
+                    surfaceAlpha = 0.82f,
+                    shadowElevation = 4.dp
+                )
+        } else {
+            Modifier
+                .height(38.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = pillShape,
+                    ambientColor = colors.accent.copy(alpha = 0.45f),
+                    spotColor = colors.accent.copy(alpha = 0.45f)
+                )
                 .clip(pillShape)
-                .clickable(
+                .background(colors.accent)
+                .border(
+                    width = 1.dp,
+                    color = Color.White.copy(alpha = 0.35f),
+                    shape = pillShape
+                )
+        }
+
+        Box(
+            modifier = btnModifier
+                .springClickable(
                     enabled = !isRunning,
                     role = Role.Button,
                     onClick = onUpdateAll
                 )
-                .testTag("update_all_button")
+                .testTag("update_all_button"),
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -345,15 +380,18 @@ private fun AllCaughtUpCard(
     onCheckNow: () -> Unit
 ) {
     val colors = HahoTheme.colors
-    val cardShape = RoundedCornerShape(18.dp)
+    val cardShape = RoundedCornerShape(28.dp)
     val buttonShape = RoundedCornerShape(percent = 50)
 
-    Surface(
-        shape = cardShape,
-        color = colors.cardSurface,
-        border = BorderStroke(1.dp, colors.cardBorder),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .liquidGlass(
+                shape = cardShape,
+                accentRim = colors.success,
+                surfaceAlpha = if (colors.isDark) 0.74f else 0.82f,
+                shadowElevation = 14.dp
+            )
             .testTag("all_caught_up_card")
     ) {
         Column(
@@ -364,9 +402,10 @@ private fun AllCaughtUpCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(60.dp)
                     .clip(CircleShape)
-                    .background(colors.successContainer),
+                    .background(colors.successContainer.copy(alpha = 0.90f))
+                    .border(1.dp, colors.success.copy(alpha = 0.38f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -397,22 +436,26 @@ private fun AllCaughtUpCard(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Surface(
-                shape = buttonShape,
-                color = colors.elevatedSurface,
-                border = BorderStroke(1.dp, colors.cardBorder),
+            Box(
                 modifier = Modifier
-                    .height(42.dp)
-                    .clip(buttonShape)
-                    .clickable(
+                    .height(44.dp)
+                    .liquidGlass(
+                        shape = buttonShape,
+                        tintColor = colors.elevatedSurface,
+                        surfaceAlpha = if (colors.isDark) 0.80f else 0.88f,
+                        accentRim = colors.accent,
+                        shadowElevation = 6.dp
+                    )
+                    .springClickable(
                         enabled = !isChecking,
                         role = Role.Button,
                         onClick = onCheckNow
                     )
-                    .testTag("updates_check_now_button")
+                    .testTag("updates_check_now_button"),
+                contentAlignment = Alignment.Center
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 18.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

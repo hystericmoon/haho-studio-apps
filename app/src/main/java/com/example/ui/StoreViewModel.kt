@@ -19,8 +19,13 @@ import com.example.data.model.StoreAppItem
 import com.example.data.model.StoreFilter
 import com.example.data.model.StoreTab
 import com.example.data.model.ThemeMode
+import com.example.installer.ApkDownloader
 import com.example.installer.AppInstallerController
+import com.example.installer.RealPackageInstallerController
 import com.example.installer.SimulatedInstallerController
+import com.example.worker.UpdateNotificationHelper
+import com.example.worker.UpdateWorkScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,6 +33,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -46,6 +53,7 @@ data class StoreUiState(
     val totalUpdatesCount: Int = 0,
     val selectedDetailItem: StoreAppItem? = null,
     val showSettingsSheet: Boolean = false,
+    val showUnknownAppsDialog: Boolean = false,
     val settings: UserSettings = UserSettings(),
     val effectiveDemoMode: Boolean = false,
     val realInstalledCount: Int = 0,
@@ -70,6 +78,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private val selectedFilterFlow = MutableStateFlow(StoreFilter.ALL)
     private val selectedAppIdFlow = MutableStateFlow<String?>(null)
     private val showSettingsFlow = MutableStateFlow(false)
+    private val showUnknownAppsDialogFlow = MutableStateFlow(false)
     private val canInstallUnknownAppsFlow =
         MutableStateFlow(installedAppsReader.canRequestPackageInstalls())
 
@@ -82,11 +91,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
 
-    private val installerController: AppInstallerController = SimulatedInstallerController(
+    private val _installCompletedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    val installCompletedEvents: SharedFlow<Unit> = _installCompletedEvents.asSharedFlow()
+
+    private val simulatedInstaller: AppInstallerController = SimulatedInstallerController(
         scope = viewModelScope,
         onInstallSuccess = { app, isUpdate ->
             installedAppsReader.markSimulatedInstall(app, demoModeEnabled = isEffectiveDemoMode())
             recomputeInstalledApps()
+            _installCompletedEvents.tryEmit(Unit)
             val ctx = getApplication<Application>()
             val msg = if (isUpdate) {
                 ctx.getString(R.string.snackbar_updated, app.name, app.android?.versionName.orEmpty())
@@ -101,12 +114,38 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     )
 
+    private val realInstaller: AppInstallerController = RealPackageInstallerController(
+        context = application,
+        scope = viewModelScope,
+        onInstallSuccess = { app, isUpdate ->
+            refreshSystemStatus()
+            _installCompletedEvents.tryEmit(Unit)
+            val ctx = getApplication<Application>()
+            val msg = if (isUpdate) {
+                ctx.getString(R.string.snackbar_updated, app.name, app.android?.versionName.orEmpty())
+            } else {
+                ctx.getString(R.string.snackbar_installed, app.name)
+            }
+            _snackbarEvents.tryEmit(msg)
+        },
+        onInstallCancelled = { _, message ->
+            _snackbarEvents.tryEmit(message)
+        },
+        onInstallError = { app, message ->
+            _snackbarEvents.tryEmit("${app.name}: $message")
+        }
+    )
+
+    private fun activeInstaller(): AppInstallerController =
+        if (isEffectiveDemoMode()) simulatedInstaller else realInstaller
+
     private data class NavigationAndFilterState(
         val selectedTab: StoreTab,
         val searchQuery: String,
         val selectedFilter: StoreFilter,
         val selectedAppId: String?,
-        val showSettings: Boolean
+        val showSettings: Boolean,
+        val showUnknownAppsDialog: Boolean
     )
 
     private data class SystemStatusState(
@@ -122,9 +161,16 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         searchQueryFlow,
         selectedFilterFlow,
         selectedAppIdFlow,
-        showSettingsFlow
-    ) { tab, query, filter, detailId, showSettings ->
-        NavigationAndFilterState(tab, query, filter, detailId, showSettings)
+        combine(showSettingsFlow, showUnknownAppsDialogFlow) { settings, dialog -> settings to dialog }
+    ) { tab, query, filter, detailId, dialogs ->
+        NavigationAndFilterState(
+            selectedTab = tab,
+            searchQuery = query,
+            selectedFilter = filter,
+            selectedAppId = detailId,
+            showSettings = dialogs.first,
+            showUnknownAppsDialog = dialogs.second
+        )
     }
 
     private val systemStatusFlow = combine(
@@ -137,10 +183,20 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         SystemStatusState(loading, refreshing, realCount, canInstall, settings)
     }
 
+    private val mergedInstallStatesFlow = combine(
+        simulatedInstaller.states,
+        realInstaller.states,
+        settingsState,
+        realInstalledCountFlow
+    ) { simStates, realStates, settings, realCount ->
+        val effectiveDemo = settings.demoModeOverride ?: (realCount == 0)
+        if (effectiveDemo) simStates else realStates
+    }
+
     val uiState: StateFlow<StoreUiState> = combine(
         catalogFlow,
         installedMapFlow,
-        installerController.states,
+        mergedInstallStatesFlow,
         navFilterFlow,
         systemStatusFlow
     ) { catalog, installedMap, installStates, nav, sys ->
@@ -203,6 +259,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             totalUpdatesCount = totalUpdatesCount,
             selectedDetailItem = detailItem,
             showSettingsSheet = nav.showSettings,
+            showUnknownAppsDialog = nav.showUnknownAppsDialog,
             settings = sys.settings,
             effectiveDemoMode = effectiveDemo,
             realInstalledCount = sys.realInstalledCount,
@@ -217,6 +274,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     init {
+        UpdateNotificationHelper.ensureChannel(application)
+        viewModelScope.launch(Dispatchers.IO) {
+            ApkDownloader.cleanupStaleApks(application)
+        }
+
         viewModelScope.launch {
             settingsState.collect {
                 if (catalogFlow.value.isNotEmpty()) {
@@ -224,13 +286,23 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        loadInitialCatalog()
+
+        viewModelScope.launch {
+            settingsState
+                .map { it.checkFrequency to it.wifiOnly }
+                .distinctUntilChanged()
+                .collect { (frequency, wifiOnly) ->
+                    UpdateWorkScheduler.sync(getApplication(), frequency, wifiOnly)
+                }
+        }
+
+        loadInitialCatalogAndSilentlyRefresh()
     }
 
     private fun isEffectiveDemoMode(): Boolean =
         settingsState.value.demoModeOverride ?: (realInstalledCountFlow.value == 0)
 
-    private fun loadInitialCatalog() {
+    private fun loadInitialCatalogAndSilentlyRefresh() {
         viewModelScope.launch {
             isLoadingFlow.value = true
             runCatching { catalogRepository.loadBundledCatalog() }
@@ -241,11 +313,27 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     recomputeInstalledApps()
                 }
             isLoadingFlow.value = false
+
+            // Silently refresh remote catalog once on launch after showing bundled apps.json immediately
+            val remoteResult = catalogRepository.fetchRemoteCatalog()
+            remoteResult.onSuccess { remote ->
+                if (remote.apps.isNotEmpty()) {
+                    catalogFlow.value = remote.apps
+                    realInstalledCountFlow.value =
+                        installedAppsReader.countRealNonSelfInstalled(remote.apps)
+                    recomputeInstalledApps()
+                    settingsRepository.setLastChecked(System.currentTimeMillis())
+                }
+            }
         }
     }
 
     fun refreshSystemStatus() {
-        canInstallUnknownAppsFlow.value = installedAppsReader.canRequestPackageInstalls()
+        val canInstall = installedAppsReader.canRequestPackageInstalls()
+        canInstallUnknownAppsFlow.value = canInstall
+        if (canInstall && showUnknownAppsDialogFlow.value) {
+            showUnknownAppsDialogFlow.value = false
+        }
         val catalog = catalogFlow.value
         if (catalog.isNotEmpty()) {
             realInstalledCountFlow.value = installedAppsReader.countRealNonSelfInstalled(catalog)
@@ -288,23 +376,47 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         showSettingsFlow.value = false
     }
 
+    fun onDismissUnknownAppsDialog() {
+        showUnknownAppsDialogFlow.value = false
+    }
+
     fun onInstallOrUpdate(item: StoreAppItem) {
-        installerController.enqueueInstall(item.entry, isUpdate = item.hasUpdate)
+        if (!isEffectiveDemoMode()) {
+            val canInstall = installedAppsReader.canRequestPackageInstalls()
+            canInstallUnknownAppsFlow.value = canInstall
+            if (!canInstall) {
+                showUnknownAppsDialogFlow.value = true
+                return
+            }
+        }
+        activeInstaller().enqueueInstall(item.entry, isUpdate = item.hasUpdate)
     }
 
     fun onUpdateAll() {
         val pending = uiState.value.pendingUpdateItems
         if (pending.isEmpty()) return
-        installerController.enqueueAll(pending.map { it.entry to true })
+        if (!isEffectiveDemoMode()) {
+            val canInstall = installedAppsReader.canRequestPackageInstalls()
+            canInstallUnknownAppsFlow.value = canInstall
+            if (!canInstall) {
+                showUnknownAppsDialogFlow.value = true
+                return
+            }
+        }
+        activeInstaller().enqueueAll(pending.map { it.entry to true })
     }
 
     fun onCancelInstall(appId: String) {
-        installerController.cancel(appId)
+        activeInstaller().cancel(appId)
     }
 
     fun onOpenApp(item: StoreAppItem) {
         val ctx = getApplication<Application>()
-        val packageId = item.entry.android?.packageId ?: return
+        val packageId = if (item.entry.isSelf) {
+            ctx.packageName
+        } else {
+            item.entry.android?.packageId ?: return
+        }
         val launchIntent = ctx.packageManager.getLaunchIntentForPackage(packageId)
         if (launchIntent != null) {
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -368,18 +480,21 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun onCheckFrequencyChange(frequency: CheckFrequency) {
         viewModelScope.launch {
             settingsRepository.setCheckFrequency(frequency)
+            UpdateWorkScheduler.sync(getApplication(), frequency, settingsState.value.wifiOnly)
         }
     }
 
     fun onWifiOnlyChange(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setWifiOnly(enabled)
+            UpdateWorkScheduler.sync(getApplication(), settingsState.value.checkFrequency, enabled)
         }
     }
 
     fun onToggleDemoMode(enabled: Boolean) {
         viewModelScope.launch {
-            installerController.resetAll()
+            simulatedInstaller.resetAll()
+            realInstaller.resetAll()
             if (enabled) {
                 installedAppsReader.resetDemoState(catalogFlow.value)
             } else {

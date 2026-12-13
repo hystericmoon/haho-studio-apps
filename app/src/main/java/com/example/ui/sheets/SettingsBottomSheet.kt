@@ -7,11 +7,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +39,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -51,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,12 +56,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.CatalogFormatters
 import com.example.data.model.CheckFrequency
 import com.example.data.model.ThemeMode
 import com.example.ui.StoreUiState
+import com.example.ui.components.liquidGlass
+import com.example.ui.components.rememberHahoHaptics
+import com.example.ui.components.springClickable
 import com.example.ui.theme.HahoTheme
 import com.example.ui.theme.tabular
 
@@ -81,6 +84,8 @@ fun SettingsBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = HahoTheme.colors
     val context = LocalContext.current
+    val haptics = rememberHahoHaptics()
+    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -116,10 +121,33 @@ fun SettingsBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.cardSurface,
+        shape = sheetShape,
+        containerColor = colors.cardSurface.copy(alpha = if (colors.isDark) 0.94f else 0.96f),
         contentColor = colors.textPrimary,
+        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.62f else 0.36f),
         dragHandle = {
-            BottomSheetDefaults.DragHandle(color = colors.cardBorder)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                0.25f to Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.95f),
+                                0.5f to colors.accent.copy(alpha = if (colors.isDark) 0.58f else 0.40f),
+                                0.75f to Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.95f),
+                                1f to Color.Transparent
+                            )
+                        )
+                )
+                BottomSheetDefaults.DragHandle(
+                    color = if (colors.isDark) Color.White.copy(alpha = 0.24f) else colors.cardBorder
+                )
+            }
         },
         modifier = Modifier.testTag("settings_sheet")
     ) {
@@ -139,32 +167,26 @@ fun SettingsBottomSheet(
             )
 
             // 1. Check for updates now + Last checked timestamp
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.elevatedSurface.copy(alpha = 0.65f),
-                border = BorderStroke(1.dp, colors.cardBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            SettingsGroupCard {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val btnShape = RoundedCornerShape(percent = 50)
-                    Surface(
-                        shape = btnShape,
-                        color = colors.accent,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.dp)
+                            .height(46.dp)
                             .clip(btnShape)
-                            .clickable(
+                            .background(colors.accent)
+                            .border(1.dp, Color.White.copy(alpha = 0.32f), btnShape)
+                            .springClickable(
                                 enabled = !uiState.isRefreshing,
                                 role = Role.Button,
                                 onClick = onCheckNow
                             )
-                            .testTag("settings_check_now_button")
+                            .testTag("settings_check_now_button"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +253,7 @@ fun SettingsBottomSheet(
                 }
 
                 HorizontalDivider(
-                    color = colors.cardBorder,
+                    color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
                     thickness = 1.dp,
                     modifier = Modifier.padding(vertical = 14.dp)
                 )
@@ -262,7 +284,10 @@ fun SettingsBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Switch(
                         checked = uiState.settings.wifiOnly,
-                        onCheckedChange = onWifiOnlyChange,
+                        onCheckedChange = {
+                            haptics.selection()
+                            onWifiOnlyChange(it)
+                        },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = colors.onAccent,
                             checkedTrackColor = colors.accent,
@@ -277,7 +302,6 @@ fun SettingsBottomSheet(
 
             // 3. System Install Capabilities: Silent updates (Android 12+) + Install unknown apps
             SettingsGroupCard {
-                // Silent Updates row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -318,12 +342,11 @@ fun SettingsBottomSheet(
                 }
 
                 HorizontalDivider(
-                    color = colors.cardBorder,
+                    color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
                     thickness = 1.dp,
                     modifier = Modifier.padding(vertical = 14.dp)
                 )
 
-                // Install unknown apps row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -353,26 +376,25 @@ fun SettingsBottomSheet(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     val manageShape = RoundedCornerShape(percent = 50)
-                    Surface(
-                        shape = manageShape,
-                        color = colors.cardSurface,
-                        border = BorderStroke(1.dp, colors.cardBorder),
+                    Box(
                         modifier = Modifier
-                            .height(36.dp)
-                            .clip(manageShape)
-                            .clickable(role = Role.Button, onClick = ::openUnknownSourcesSettings)
-                            .testTag("settings_unknown_apps_button")
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_unknown_action),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.textPrimary
+                            .height(38.dp)
+                            .liquidGlass(
+                                shape = manageShape,
+                                tintColor = colors.cardSurface,
+                                surfaceAlpha = 0.85f,
+                                shadowElevation = 2.dp
                             )
-                        }
+                            .springClickable(role = Role.Button, onClick = ::openUnknownSourcesSettings)
+                            .testTag("settings_unknown_apps_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_unknown_action),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.textPrimary,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
                     }
                 }
             }
@@ -432,7 +454,10 @@ fun SettingsBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Switch(
                         checked = uiState.effectiveDemoMode,
-                        onCheckedChange = onDemoModeChange,
+                        onCheckedChange = {
+                            haptics.selection()
+                            onDemoModeChange(it)
+                        },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = colors.onAccent,
                             checkedTrackColor = colors.accent,
@@ -467,11 +492,15 @@ private fun SettingsGroupCard(
     content: @Composable () -> Unit
 ) {
     val colors = HahoTheme.colors
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.elevatedSurface.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, colors.cardBorder),
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlass(
+                shape = RoundedCornerShape(22.dp),
+                tintColor = colors.elevatedSurface,
+                surfaceAlpha = if (colors.isDark) 0.65f else 0.78f,
+                shadowElevation = 6.dp
+            )
     ) {
         Column(
             modifier = Modifier
@@ -491,26 +520,54 @@ private fun <T> SegmentedSelectorRow(
     tagPrefix: String
 ) {
     val colors = HahoTheme.colors
-    val containerShape = RoundedCornerShape(12.dp)
+    val haptics = rememberHahoHaptics()
+    val containerShape = RoundedCornerShape(percent = 50)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(containerShape)
-            .background(colors.background.copy(alpha = 0.75f))
+            .background(colors.background.copy(alpha = if (colors.isDark) 0.72f else 0.80f))
+            .border(
+                width = 0.75.dp,
+                color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
+                shape = containerShape
+            )
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         options.forEachIndexed { idx, (value, label) ->
             val isSelected = value == selected
-            val itemShape = RoundedCornerShape(9.dp)
+            val itemShape = RoundedCornerShape(percent = 50)
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(38.dp)
                     .clip(itemShape)
-                    .background(if (isSelected) colors.accentContainer else colors.background.copy(alpha = 0f))
-                    .clickable(role = Role.RadioButton) { onSelect(value) }
+                    .background(
+                        if (isSelected) colors.accentContainer.copy(alpha = 0.95f)
+                        else Color.Transparent
+                    )
+                    .then(
+                        if (isSelected) {
+                            Modifier.border(
+                                width = 0.8.dp,
+                                color = colors.accent.copy(alpha = 0.45f),
+                                shape = itemShape
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .springClickable(
+                        role = Role.RadioButton,
+                        hapticOnClick = false
+                    ) {
+                        if (!isSelected) {
+                            haptics.selection()
+                            onSelect(value)
+                        }
+                    }
                     .testTag("${tagPrefix}_option_$idx"),
                 contentAlignment = Alignment.Center
             ) {

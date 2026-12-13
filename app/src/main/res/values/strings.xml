@@ -29,6 +29,8 @@
     <string name="cta_checking">Checking…</string>
 
     <string name="badge_beta">Beta</string>
+    <string name="badge_new">New</string>
+    <string name="cd_share_app">Share app</string>
     <string name="self_update_title">Haho Store update available</string>
     <plurals name="updates_available">
         <item quantity="one">%1$d update available</item>
@@ -44,7 +46,9 @@
     <string name="empty_installed_subtitle">Install an app from the catalog or enable Demo Mode in Settings to preview states.</string>
 
     <string name="detail_about">About</string>
-    <string name="detail_sha256_label">SHA-256 verification</string>
+    <string name="detail_sha256_label">Verified by Haho Studio · SHA-256</string>
+    <string name="detail_silent_updates_ready">Silent updates ready</string>
+    <string name="detail_confirm_on_update">1-tap confirm on update</string>
     <string name="detail_copy">Copy</string>
     <string name="detail_sha_copied">SHA-256 copied</string>
     <string name="detail_link_copied">Download link copied</string>
@@ -54,6 +58,13 @@
     <string name="detail_open_web_app">Open web app</string>
     <string name="detail_min_sdk">Android %1$s+</string>
     <string name="detail_installed_version">Installed v%1$s</string>
+    <string name="share_app_chooser">Share %1$s</string>
+    <string name="share_app_message">%1$s — %2$s\n\nDownload: %3$s</string>
+
+    <string name="unknown_apps_dialog_title">Allow app installs</string>
+    <string name="unknown_apps_dialog_body">To install and update Haho Studio apps directly, enable \"Allow from this source\" for Haho Store in Android settings.</string>
+    <string name="unknown_apps_open_settings">Open Settings</string>
+    <string name="cta_cancel">Cancel</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_check_updates">Check for updates now</string>
@@ -74,12 +85,22 @@
     <string name="settings_demo_mode_subtitle">Simulate installed apps &amp; updates to test every store state</string>
     <string name="settings_version_footer">Haho Store v%1$s (build %2$d) • Zero trackers</string>
 
+    <string name="notif_channel_name">App Updates</string>
+    <string name="notif_channel_desc">Alerts when new Haho Studio app updates are available</string>
+    <string name="notif_self_updated_title">Haho Store updated</string>
+    <string name="notif_self_updated_body">You are now running Haho Store v%1$s.</string>
+
+    <string name="error_checksum_mismatch">Checksum verification failed</string>
+    <string name="error_signing_conflict">Signing key mismatch — uninstall existing version first, then tap Install</string>
+    <string name="error_storage_full">Not enough storage space</string>
+
     <string name="snackbar_catalog_updated">Catalog refreshed</string>
     <string name="snackbar_catalog_offline">Using bundled catalog (offline)</string>
     <string name="snackbar_uninstalled">%1$s uninstalled</string>
     <string name="snackbar_installed">%1$s installed</string>
     <string name="snackbar_updated">%1$s updated to v%2$s</string>
     <string name="snackbar_cancelled">Download cancelled</string>
+    <string name="snackbar_install_cancelled">Install cancelled</string>
     <string name="snackbar_opened_demo">Launched %1$s (Demo Mode)</string>
     <string name="snackbar_cannot_open">Could not launch %1$s</string>
 </resources>

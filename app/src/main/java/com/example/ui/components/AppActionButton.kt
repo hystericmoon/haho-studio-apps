@@ -6,9 +6,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -29,13 +29,14 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -69,7 +71,9 @@ fun AppActionButton(
     val pillHeight = if (fullWidth) 48.dp else 36.dp
     val pillShape = RoundedCornerShape(percent = 50)
     val baseSizeModifier = if (fullWidth) {
-        modifier.fillMaxWidth().height(pillHeight)
+        modifier
+            .fillMaxWidth()
+            .height(pillHeight)
     } else {
         modifier
             .defaultMinSize(minWidth = 88.dp, minHeight = 48.dp)
@@ -97,17 +101,21 @@ fun AppActionButton(
                     val percent = (animatedProgress * 100f).roundToInt()
                     val cancelCd = stringResource(R.string.cd_cancel_download)
 
-                    Surface(
-                        shape = pillShape,
-                        color = colors.accentContainer,
-                        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f)),
+                    Box(
                         modifier = Modifier
                             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
                             .height(pillHeight)
-                            .clip(pillShape)
+                            .liquidGlass(
+                                shape = pillShape,
+                                tintColor = colors.accentContainer,
+                                surfaceAlpha = if (colors.isDark) 0.85f else 0.90f,
+                                accentRim = colors.accent,
+                                shadowElevation = 6.dp
+                            )
                             .semantics { contentDescription = "$cancelCd $percent%" }
-                            .clickable(role = Role.Button, onClick = onCancel)
-                            .testTag("cta_cancel_${item.entry.id}")
+                            .springClickable(role = Role.Button, onClick = onCancel)
+                            .testTag("cta_cancel_${item.entry.id}"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -116,7 +124,7 @@ fun AppActionButton(
                         ) {
                             DownloadRingWithStop(
                                 progress = animatedProgress,
-                                trackColor = colors.accent.copy(alpha = 0.22f),
+                                trackColor = colors.accent.copy(alpha = 0.24f),
                                 progressColor = colors.accent,
                                 stopColor = colors.onAccentContainer,
                                 ringSize = if (fullWidth) 26.dp else 22.dp
@@ -133,16 +141,19 @@ fun AppActionButton(
                 }
 
                 AppInstallState.Queued -> {
-                    Surface(
-                        shape = pillShape,
-                        color = colors.elevatedSurface,
-                        border = BorderStroke(1.dp, colors.cardBorder),
+                    Box(
                         modifier = Modifier
                             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
                             .height(pillHeight)
-                            .clip(pillShape)
-                            .clickable(role = Role.Button, onClick = onCancel)
-                            .testTag("cta_queued_${item.entry.id}")
+                            .liquidGlass(
+                                shape = pillShape,
+                                tintColor = colors.elevatedSurface,
+                                surfaceAlpha = 0.80f,
+                                shadowElevation = 4.dp
+                            )
+                            .springClickable(role = Role.Button, onClick = onCancel)
+                            .testTag("cta_queued_${item.entry.id}"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -173,14 +184,19 @@ fun AppActionButton(
                     } else {
                         stringResource(R.string.cta_installing)
                     }
-                    Surface(
-                        shape = pillShape,
-                        color = colors.elevatedSurface,
-                        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f)),
+                    Box(
                         modifier = Modifier
                             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
                             .height(pillHeight)
-                            .testTag("cta_busy_${item.entry.id}")
+                            .liquidGlass(
+                                shape = pillShape,
+                                tintColor = colors.elevatedSurface,
+                                surfaceAlpha = 0.84f,
+                                accentRim = colors.accent,
+                                shadowElevation = 4.dp
+                            )
+                            .testTag("cta_busy_${item.entry.id}"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -210,7 +226,8 @@ fun AppActionButton(
                         text = stringResource(R.string.cta_retry),
                         containerColor = colors.dangerContainer,
                         contentColor = colors.danger,
-                        borderColor = colors.danger.copy(alpha = 0.45f),
+                        accentRim = colors.danger,
+                        useGlassFill = true,
                         height = pillHeight,
                         fullWidth = fullWidth,
                         testTag = "cta_retry_${item.entry.id}",
@@ -222,16 +239,19 @@ fun AppActionButton(
                 is AppInstallState.Installed -> {
                     when {
                         item.entry.isDesktopOnly -> {
-                            Surface(
-                                shape = pillShape,
-                                color = colors.elevatedSurface,
-                                border = BorderStroke(1.dp, colors.cardBorder),
+                            Box(
                                 modifier = Modifier
                                     .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
                                     .height(pillHeight)
-                                    .clip(pillShape)
-                                    .clickable(role = Role.Button, onClick = onOpenLinks)
-                                    .testTag("cta_links_${item.entry.id}")
+                                    .liquidGlass(
+                                        shape = pillShape,
+                                        tintColor = colors.elevatedSurface,
+                                        surfaceAlpha = if (colors.isDark) 0.76f else 0.85f,
+                                        shadowElevation = 4.dp
+                                    )
+                                    .springClickable(role = Role.Button, onClick = onOpenLinks)
+                                    .testTag("cta_links_${item.entry.id}"),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp),
@@ -260,7 +280,8 @@ fun AppActionButton(
                                 text = stringResource(R.string.cta_update),
                                 containerColor = colors.highContrastButton,
                                 contentColor = colors.onHighContrastButton,
-                                borderColor = null,
+                                accentRim = Color.White,
+                                useGlassFill = false,
                                 height = pillHeight,
                                 fullWidth = fullWidth,
                                 testTag = "cta_update_${item.entry.id}",
@@ -273,7 +294,8 @@ fun AppActionButton(
                                 text = stringResource(R.string.cta_open),
                                 containerColor = colors.elevatedSurface,
                                 contentColor = colors.textPrimary,
-                                borderColor = colors.cardBorder,
+                                accentRim = colors.accent,
+                                useGlassFill = true,
                                 height = pillHeight,
                                 fullWidth = fullWidth,
                                 testTag = "cta_open_${item.entry.id}",
@@ -286,7 +308,8 @@ fun AppActionButton(
                                 text = stringResource(R.string.cta_install),
                                 containerColor = colors.accent,
                                 contentColor = colors.onAccent,
-                                borderColor = null,
+                                accentRim = colors.accent,
+                                useGlassFill = false,
                                 height = pillHeight,
                                 fullWidth = fullWidth,
                                 testTag = "cta_install_${item.entry.id}",
@@ -305,23 +328,63 @@ private fun PillActionSurface(
     text: String,
     containerColor: Color,
     contentColor: Color,
-    borderColor: Color?,
-    height: androidx.compose.ui.unit.Dp,
+    accentRim: Color,
+    useGlassFill: Boolean,
+    height: Dp,
     fullWidth: Boolean,
     testTag: String,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(percent = 50)
-    Surface(
-        shape = shape,
-        color = containerColor,
-        border = borderColor?.let { BorderStroke(1.dp, it) },
-        modifier = Modifier
+    val isDark = HahoTheme.colors.isDark
+
+    val containerModifier = if (useGlassFill) {
+        Modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
             .height(height)
+            .liquidGlass(
+                shape = shape,
+                tintColor = containerColor,
+                surfaceAlpha = if (isDark) 0.78f else 0.86f,
+                accentRim = accentRim,
+                shadowElevation = 4.dp
+            )
+    } else {
+        Modifier
+            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
+            .height(height)
+            .shadow(
+                elevation = 8.dp,
+                shape = shape,
+                ambientColor = containerColor.copy(alpha = 0.45f),
+                spotColor = containerColor.copy(alpha = 0.45f)
+            )
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag(testTag)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        containerColor,
+                        containerColor.copy(alpha = 0.90f)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.42f),
+                        Color.White.copy(alpha = 0.08f)
+                    )
+                ),
+                shape = shape
+            )
+    }
+
+    Box(
+        modifier = containerModifier
+            .springClickable(role = Role.Button, onClick = onClick)
+            .testTag(testTag),
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -329,7 +392,7 @@ private fun PillActionSurface(
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge.copy(
+                style = MaterialTheme.typography.labelLarge.tabular().copy(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (fullWidth) 14.sp else 13.sp
                 ),
@@ -346,7 +409,7 @@ private fun DownloadRingWithStop(
     trackColor: Color,
     progressColor: Color,
     stopColor: Color,
-    ringSize: androidx.compose.ui.unit.Dp
+    ringSize: Dp
 ) {
     Box(
         modifier = Modifier

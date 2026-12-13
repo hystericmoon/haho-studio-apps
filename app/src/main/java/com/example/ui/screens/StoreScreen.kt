@@ -1,8 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +33,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -49,12 +47,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.StoreAppItem
 import com.example.data.model.StoreFilter
 import com.example.ui.StoreUiState
 import com.example.ui.components.AppStoreCard
+import com.example.ui.components.liquidGlass
+import com.example.ui.components.rememberHahoHaptics
+import com.example.ui.components.springClickable
 import com.example.ui.theme.HahoTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +70,7 @@ fun StoreScreen(
     onOpenApp: (StoreAppItem) -> Unit,
     onCancelInstall: (String) -> Unit,
     onRefresh: () -> Unit,
+    bottomNavClearance: Dp = 104.dp,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -81,23 +84,23 @@ fun StoreScreen(
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
         ) {
-            // Search Bar (rounded pill)
+            // Full-capsule Liquid Glass Search Bar
             SearchPillBar(
                 query = uiState.searchQuery,
                 onQueryChange = onSearchQueryChange,
                 onDone = { focusManager.clearFocus() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
             )
 
-            // Single-select Filter Chips
+            // Full-capsule Liquid Glass Filter Chips with spring & haptics
             FilterChipsRow(
                 selectedFilter = uiState.selectedFilter,
                 onSelectFilter = onSelectFilter,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 8.dp)
+                    .padding(top = 2.dp, bottom = 6.dp)
             )
 
             PullToRefreshBox(
@@ -113,7 +116,8 @@ fun StoreScreen(
                         isInstalledFilter = uiState.selectedFilter == StoreFilter.INSTALLED,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 24.dp)
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 24.dp)
                     )
                 } else {
                     LazyColumn(
@@ -124,9 +128,9 @@ fun StoreScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 4.dp,
-                            bottom = 24.dp
+                            bottom = bottomNavClearance
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(
                             items = uiState.filteredStoreItems,
@@ -157,11 +161,14 @@ private fun SearchPillBar(
     val colors = HahoTheme.colors
     val shape = RoundedCornerShape(percent = 50)
 
-    Surface(
-        shape = shape,
-        color = colors.cardSurface,
-        border = BorderStroke(1.dp, colors.cardBorder),
-        modifier = modifier.height(48.dp)
+    Box(
+        modifier = modifier
+            .height(50.dp)
+            .liquidGlass(
+                shape = shape,
+                surfaceAlpha = if (colors.isDark) 0.74f else 0.84f,
+                shadowElevation = if (colors.isDark) 10.dp else 6.dp
+            )
     ) {
         Row(
             modifier = Modifier
@@ -208,7 +215,7 @@ private fun SearchPillBar(
                 IconButton(
                     onClick = { onQueryChange("") },
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .testTag("store_search_clear")
                 ) {
                     Icon(
@@ -230,6 +237,7 @@ private fun FilterChipsRow(
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
+    val haptics = rememberHahoHaptics()
     val filters = listOf(
         StoreFilter.ALL to stringResource(R.string.filter_all),
         StoreFilter.INSTALLED to stringResource(R.string.filter_installed),
@@ -246,35 +254,44 @@ private fun FilterChipsRow(
             val selected = filter == selectedFilter
             val chipShape = RoundedCornerShape(percent = 50)
             Box(
-                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = chipShape,
-                    color = if (selected) colors.accentContainer else colors.cardSurface,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (selected) colors.accent.copy(alpha = 0.65f) else colors.cardBorder
-                    ),
+                Box(
                     modifier = Modifier
-                        .height(34.dp)
-                        .clip(chipShape)
-                        .clickable(role = Role.RadioButton) { onSelectFilter(filter) }
-                        .testTag("filter_chip_${filter.name.lowercase()}")
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                            ),
-                            color = if (selected) colors.onAccentContainer else colors.textSecondary,
-                            maxLines = 1
+                        .height(36.dp)
+                        .liquidGlass(
+                            shape = chipShape,
+                            tintColor = if (selected) colors.accentContainer else null,
+                            surfaceAlpha = if (selected) {
+                                if (colors.isDark) 0.88f else 0.94f
+                            } else {
+                                if (colors.isDark) 0.68f else 0.78f
+                            },
+                            accentRim = if (selected) colors.accent else null,
+                            shadowElevation = if (selected) 8.dp else 3.dp
                         )
-                    }
+                        .springClickable(
+                            role = Role.RadioButton,
+                            hapticOnClick = false
+                        ) {
+                            if (!selected) {
+                                haptics.selection()
+                                onSelectFilter(filter)
+                            }
+                        }
+                        .testTag("filter_chip_${filter.name.lowercase()}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                        ),
+                        color = if (selected) colors.onAccentContainer else colors.textSecondary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
             }
         }
@@ -295,16 +312,19 @@ private fun StoreEmptyState(
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(colors.elevatedSurface),
+                .size(64.dp)
+                .liquidGlass(
+                    shape = CircleShape,
+                    surfaceAlpha = 0.78f,
+                    shadowElevation = 10.dp
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = if (isSearchActive) Icons.Rounded.SearchOff else Icons.Rounded.Inventory2,
                 contentDescription = null,
                 tint = colors.textMuted,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(28.dp)
             )
         }
         Spacer(modifier = Modifier.height(14.dp))
