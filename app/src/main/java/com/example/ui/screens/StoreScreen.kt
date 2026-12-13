@@ -30,11 +30,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +57,7 @@ import com.example.ui.StoreUiState
 import com.example.ui.components.AppStoreCard
 import com.example.ui.theme.HahoTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StoreScreen(
     uiState: StoreUiState,
@@ -64,9 +67,9 @@ fun StoreScreen(
     onInstallOrUpdate: (StoreAppItem) -> Unit,
     onOpenApp: (StoreAppItem) -> Unit,
     onCancelInstall: (String) -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = HahoTheme.colors
     val focusManager = LocalFocusManager.current
 
     Box(
@@ -97,40 +100,46 @@ fun StoreScreen(
                     .padding(top = 4.dp, bottom = 8.dp)
             )
 
-            if (uiState.filteredStoreItems.isEmpty() && !uiState.isLoading) {
-                StoreEmptyState(
-                    isSearchActive = uiState.searchQuery.isNotBlank(),
-                    isInstalledFilter = uiState.selectedFilter == StoreFilter.INSTALLED,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 24.dp)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .testTag("store_app_list"),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 24.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = uiState.filteredStoreItems,
-                        key = { it.entry.id }
-                    ) { item ->
-                        AppStoreCard(
-                            item = item,
-                            onCardClick = { onAppClick(item) },
-                            onInstallOrUpdate = { onInstallOrUpdate(item) },
-                            onOpen = { onOpenApp(item) },
-                            onCancel = { onCancelInstall(item.entry.id) }
-                        )
+            PullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                if (uiState.filteredStoreItems.isEmpty() && !uiState.isLoading) {
+                    StoreEmptyState(
+                        isSearchActive = uiState.searchQuery.isNotBlank(),
+                        isInstalledFilter = uiState.selectedFilter == StoreFilter.INSTALLED,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 24.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("store_app_list"),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 24.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = uiState.filteredStoreItems,
+                            key = { it.entry.id }
+                        ) { item ->
+                            AppStoreCard(
+                                item = item,
+                                onCardClick = { onAppClick(item) },
+                                onInstallOrUpdate = { onInstallOrUpdate(item) },
+                                onOpen = { onOpenApp(item) },
+                                onCancel = { onCancelInstall(item.entry.id) }
+                            )
+                        }
                     }
                 }
             }

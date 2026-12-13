@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.FaceRetouchingOff
 import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storefront
@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,8 +52,8 @@ fun AppIconBadge(
     size: Dp = 52.dp,
     cornerRadius: Dp = 14.dp
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
-    val accent = parseAccentHex(app.accentHex)
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val accent = remember(app.accentHex) { parseAccentHex(app.accentHex) }
 
     Box(
         modifier = modifier
@@ -150,7 +151,7 @@ private fun iconForAppId(appId: String): ImageVector? = when (appId) {
     "haho-store" -> Icons.Rounded.Storefront
     "adwam" -> Icons.Rounded.NightsStay
     "haho-learn" -> Icons.Rounded.AutoStories
-    "ikhfa" -> Icons.Rounded.MenuBook
+    "ikhfa" -> Icons.AutoMirrored.Rounded.MenuBook
     "ufuq" -> Icons.Rounded.WbTwilight
     "hyperfragz" -> Icons.Rounded.AutoAwesome
     "samar" -> Icons.Rounded.FaceRetouchingOff

@@ -30,8 +30,10 @@
 
     <string name="badge_beta">Beta</string>
     <string name="self_update_title">Haho Store update available</string>
-    <string name="updates_available_singular">1 update available</string>
-    <string name="updates_available_plural">%1$d updates available</string>
+    <plurals name="updates_available">
+        <item quantity="one">%1$d update available</item>
+        <item quantity="other">%1$d updates available</item>
+    </plurals>
     <string name="section_up_to_date">Up to date</string>
     <string name="section_whats_new">What\'s new</string>
     <string name="all_caught_up_title">All caught up</string>
@@ -50,7 +52,6 @@
     <string name="detail_available_desktop_web">Available on Desktop &amp; Web</string>
     <string name="detail_copy_download_link">Copy download link</string>
     <string name="detail_open_web_app">Open web app</string>
-    <string name="detail_released">Released %1$s</string>
     <string name="detail_min_sdk">Android %1$s+</string>
     <string name="detail_installed_version">Installed v%1$s</string>
 

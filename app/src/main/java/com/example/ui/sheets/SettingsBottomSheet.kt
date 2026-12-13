@@ -1,9 +1,14 @@
 package com.example.ui.sheets
 
+import android.Manifest
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,11 +82,28 @@ fun SettingsBottomSheet(
     val colors = HahoTheme.colors
     val context = LocalContext.current
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Graceful no-op whether granted or denied; preference already saved */ }
+
+    fun handleFrequencySelection(frequency: CheckFrequency) {
+        onFrequencyChange(frequency)
+        if (frequency != CheckFrequency.MANUAL && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     fun openUnknownSourcesSettings() {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
+                "package:${context.packageName}".toUri()
             )
         } else {
             Intent(Settings.ACTION_SECURITY_SETTINGS)
@@ -203,7 +225,7 @@ fun SettingsBottomSheet(
                     SegmentedSelectorRow(
                         options = CheckFrequency.entries.map { it to it.label },
                         selected = uiState.settings.checkFrequency,
-                        onSelect = onFrequencyChange,
+                        onSelect = ::handleFrequencySelection,
                         tagPrefix = "freq"
                     )
                 }

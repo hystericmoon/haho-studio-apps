@@ -1,11 +1,14 @@
 package com.example.data.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+@Immutable
 @Serializable
 data class CatalogResponse(
     val schemaVersion: Int = 1,
@@ -14,6 +17,7 @@ data class CatalogResponse(
     val apps: List<AppEntry> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class AppEntry(
     val id: String,
@@ -52,6 +56,7 @@ data class AppEntry(
         get() = android?.prerelease == true
 }
 
+@Immutable
 @Serializable
 data class AndroidRelease(
     val packageId: String,
@@ -66,12 +71,14 @@ data class AndroidRelease(
     val changelog: String = ""
 )
 
+@Immutable
 @Serializable
 data class DesktopRelease(
     val versionName: String,
     val downloads: List<DesktopDownload> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class DesktopDownload(
     val platform: String,
@@ -80,6 +87,7 @@ data class DesktopDownload(
     val sizeBytes: Long? = null
 )
 
+@Immutable
 data class InstalledAppInfo(
     val packageId: String,
     val versionName: String,
@@ -112,6 +120,7 @@ enum class StoreTab {
     UPDATES
 }
 
+@Immutable
 sealed interface AppInstallState {
     data object Idle : AppInstallState
     data object Queued : AppInstallState
@@ -129,6 +138,7 @@ sealed interface AppInstallState {
         get() = this is Queued || this is Downloading || this is Verifying || this is Installing
 }
 
+@Immutable
 data class StoreAppItem(
     val entry: AppEntry,
     val installed: InstalledAppInfo?,
@@ -148,7 +158,39 @@ data class StoreAppItem(
         get() = isInstalled && !hasUpdate
 }
 
+object UrlSafety {
+    fun isSafeHttpsUrl(rawUrl: String): Boolean {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() || it.isISOControl() }) {
+            return false
+        }
+        return try {
+            val parsed = URI(trimmed)
+            parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+        } catch (_: Exception) {
+            false
+        }
+    }
+}
+
 object CatalogFormatters {
+    private val isoUtcParser = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat =
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+    }
+
+    private val releaseDateFormatter = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat =
+            SimpleDateFormat("MMM d, yyyy", Locale.US)
+    }
+
+    private val checkedTimestampFormatter = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat =
+            SimpleDateFormat("MMM d, HH:mm", Locale.US)
+    }
+
     fun formatBytes(bytes: Long): String {
         if (bytes <= 0L) return "0 B"
         val kb = 1024.0
@@ -174,20 +216,15 @@ object CatalogFormatters {
     fun formatReleaseDate(isoTimestamp: String): String {
         if (isoTimestamp.isBlank()) return ""
         return try {
-            val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-                timeZone = TimeZone.getTimeZone("UTC")
-            }
-            val parsed = parser.parse(isoTimestamp) ?: return isoTimestamp.take(10)
-            val formatter = SimpleDateFormat("MMM d, yyyy", Locale.US)
-            formatter.format(parsed)
+            val parsed = isoUtcParser.get()?.parse(isoTimestamp) ?: return isoTimestamp.take(10)
+            releaseDateFormatter.get()?.format(parsed) ?: isoTimestamp.take(10)
         } catch (_: Exception) {
             isoTimestamp.take(10)
         }
     }
 
     fun formatCheckedTimestamp(epochMs: Long): String {
-        val formatter = SimpleDateFormat("MMM d, HH:mm", Locale.US)
-        return formatter.format(Date(epochMs))
+        return checkedTimestampFormatter.get()?.format(Date(epochMs)) ?: ""
     }
 
     fun formatMinAndroidVersion(minSdk: Int): String = when (minSdk) {

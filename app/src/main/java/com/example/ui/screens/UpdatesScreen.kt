@@ -25,16 +25,19 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +53,7 @@ import com.example.ui.components.AppStoreCard
 import com.example.ui.theme.HahoTheme
 import com.example.ui.theme.tabular
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdatesScreen(
     uiState: StoreUiState,
@@ -65,7 +69,9 @@ fun UpdatesScreen(
     val hasSelfUpdate = uiState.selfUpdateItem != null
     val hasPendingUpdates = uiState.pendingUpdateItems.isNotEmpty()
 
-    Box(
+    PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = onCheckNow,
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -281,11 +287,7 @@ private fun PendingUpdatesHeader(
     onUpdateAll: () -> Unit
 ) {
     val colors = HahoTheme.colors
-    val titleText = if (count == 1) {
-        stringResource(R.string.updates_available_singular)
-    } else {
-        stringResource(R.string.updates_available_plural, count)
-    }
+    val titleText = pluralStringResource(R.plurals.updates_available, count, count)
     val pillShape = RoundedCornerShape(percent = 50)
 
     Row(

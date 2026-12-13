@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +78,7 @@ import com.example.data.model.AppEntry
 import com.example.data.model.CatalogFormatters
 import com.example.data.model.DesktopDownload
 import com.example.data.model.StoreAppItem
+import com.example.data.model.UrlSafety
 import com.example.ui.components.AppActionButton
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.BetaPill
@@ -121,7 +122,8 @@ fun AppDetailBottomSheet(
     }
 
     fun openWebUrl(url: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+        if (!UrlSafety.isSafeHttpsUrl(url)) return
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(intent) }
@@ -189,13 +191,20 @@ fun AppDetailBottomSheet(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Metadata strip (version + size + release date, tabular numbers)
+                    // Metadata strip (version + size + release date + min Android version, tabular numbers)
+                    val minSdkText = androidRelease?.let {
+                        stringResource(
+                            R.string.detail_min_sdk,
+                            CatalogFormatters.formatMinAndroidVersion(it.minSdk)
+                        )
+                    }
                     val metaParts = buildList {
                         if (app.displayVersion.isNotBlank()) add(app.displayVersion)
                         if (androidRelease != null) {
                             add(CatalogFormatters.formatBytes(androidRelease.sizeBytes))
                             val date = CatalogFormatters.formatReleaseDate(androidRelease.releasedAt)
                             if (date.isNotBlank()) add(date)
+                            if (!minSdkText.isNullOrBlank()) add(minSdkText)
                         } else if (desktopRelease != null) {
                             val platformsText = app.platforms
                                 .map { CatalogFormatters.formatPlatformLabel(it) }

@@ -11,6 +11,7 @@ import com.example.data.model.InstalledAppInfo
 class InstalledAppsReader(private val context: Context) {
 
     private val demoOverrides = mutableMapOf<String, InstalledAppInfo>()
+    private val sessionSimulatedInstalls = mutableMapOf<String, InstalledAppInfo>()
     private var demoInitialized = false
 
     fun readRealInstalledApps(catalog: List<AppEntry>): Map<String, InstalledAppInfo> {
@@ -54,46 +55,63 @@ class InstalledAppsReader(private val context: Context) {
         demoModeEnabled: Boolean
     ): Map<String, InstalledAppInfo> {
         val realInstalled = readRealInstalledApps(catalog)
-        if (!demoModeEnabled) {
-            return realInstalled
-        }
-        if (!demoInitialized) {
-            seedDemoState(catalog)
-        }
         val merged = LinkedHashMap<String, InstalledAppInfo>(realInstalled)
-        demoOverrides.forEach { (appId, info) ->
-            if (!merged.containsKey(appId) || appId == "haho-store") {
-                merged[appId] = info
+
+        if (demoModeEnabled) {
+            if (!demoInitialized) {
+                seedDemoState(catalog)
+            }
+            demoOverrides.forEach { (appId, info) ->
+                if (!merged.containsKey(appId) || appId == "haho-store") {
+                    merged[appId] = info
+                }
+            }
+        } else {
+            sessionSimulatedInstalls.forEach { (appId, info) ->
+                val existing = merged[appId]
+                if (existing == null || info.versionCode > existing.versionCode) {
+                    merged[appId] = info
+                }
             }
         }
         return merged
     }
 
-    fun markSimulatedInstall(app: AppEntry) {
+    fun markSimulatedInstall(app: AppEntry, demoModeEnabled: Boolean) {
         val androidRelease = app.android ?: return
-        demoOverrides[app.id] = InstalledAppInfo(
+        val info = InstalledAppInfo(
             packageId = androidRelease.packageId,
             versionName = androidRelease.versionName,
             versionCode = androidRelease.versionCode.toLong(),
             isSimulated = true
         )
+        if (demoModeEnabled) {
+            demoOverrides[app.id] = info
+        } else {
+            sessionSimulatedInstalls[app.id] = info
+        }
     }
 
     fun markSimulatedUninstall(appId: String) {
         demoOverrides.remove(appId)
+        sessionSimulatedInstalls.remove(appId)
     }
 
     fun resetDemoState(catalog: List<AppEntry>) {
         demoOverrides.clear()
+        sessionSimulatedInstalls.clear()
         demoInitialized = false
         seedDemoState(catalog)
+    }
+
+    fun clearSessionSimulatedInstalls() {
+        sessionSimulatedInstalls.clear()
     }
 
     private fun seedDemoState(catalog: List<AppEntry>) {
         demoInitialized = true
         val byId = catalog.associateBy { it.id }
 
-        // Self-update available: installed v1.0.0 (code 1), catalog has v1.0.1 (code 2)
         byId["haho-store"]?.android?.let {
             demoOverrides["haho-store"] = InstalledAppInfo(
                 packageId = it.packageId,
@@ -103,7 +121,6 @@ class InstalledAppsReader(private val context: Context) {
             )
         }
 
-        // Pending updates (3 apps so "Update all" queue and badge count are immediately showcased)
         byId["adwam"]?.android?.let {
             demoOverrides["adwam"] = InstalledAppInfo(
                 packageId = it.packageId,
@@ -129,7 +146,6 @@ class InstalledAppsReader(private val context: Context) {
             )
         }
 
-        // Installed and up-to-date apps ("Open" CTA and "Up to date" section in Updates tab)
         byId["ikhfa"]?.android?.let {
             demoOverrides["ikhfa"] = InstalledAppInfo(
                 packageId = it.packageId,

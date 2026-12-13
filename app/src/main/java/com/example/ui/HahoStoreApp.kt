@@ -167,7 +167,8 @@ fun HahoStoreApp(
                             onAppClick = { viewModel.onOpenDetail(it.entry.id) },
                             onInstallOrUpdate = viewModel::onInstallOrUpdate,
                             onOpenApp = viewModel::onOpenApp,
-                            onCancelInstall = viewModel::onCancelInstall
+                            onCancelInstall = viewModel::onCancelInstall,
+                            onRefresh = viewModel::onCheckForUpdatesNow
                         )
 
                         StoreTab.UPDATES -> UpdatesScreen(

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -156,9 +157,14 @@ fun AppStoreCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            val distinctPlatforms = app.platforms
-                .map { CatalogFormatters.formatPlatformLabel(it) }
-                .distinct()
+            val distinctPlatforms = remember(app.id, app.platforms) {
+                app.platforms
+                    .map { CatalogFormatters.formatPlatformLabel(it) }
+                    .distinct()
+            }
+            val sizeText = remember(app.android?.sizeBytes) {
+                app.android?.let { CatalogFormatters.formatBytes(it.sizeBytes) }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -175,7 +181,6 @@ fun AppStoreCard(
                     }
                 }
 
-                val sizeText = app.android?.let { CatalogFormatters.formatBytes(it.sizeBytes) }
                 if (sizeText != null) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

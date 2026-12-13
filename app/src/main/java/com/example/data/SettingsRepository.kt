@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -17,6 +18,7 @@ private val Context.hahoSettingsDataStore: DataStore<Preferences> by preferences
     name = "haho_store_settings"
 )
 
+@Immutable
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val checkFrequency: CheckFrequency = CheckFrequency.EVERY_12H,
