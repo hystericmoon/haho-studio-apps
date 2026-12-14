@@ -339,6 +339,13 @@ fun AppDetailBottomSheet(
                             onOpenLinks = {},
                             fullWidth = true
                         )
+                        val errorState = item.installState as? com.example.data.model.AppInstallState.Error
+                        if (errorState != null) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            com.example.ui.components.InlineInstallErrorBanner(
+                                message = errorState.message
+                            )
+                        }
                     } else if (desktopRelease != null && desktopRelease.downloads.isNotEmpty()) {
                         val webDownload = desktopRelease.downloads.firstOrNull {
                             it.platform.equals("web", ignoreCase = true)

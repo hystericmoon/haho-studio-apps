@@ -44,6 +44,12 @@
     <string name="empty_search_subtitle">Try a different keyword or switch filters.</string>
     <string name="empty_installed_title">No apps installed yet</string>
     <string name="empty_installed_subtitle">Install an app from the catalog or enable Demo Mode in Settings to preview states.</string>
+    <string name="cta_clear_filters">Clear filters</string>
+    <string name="cta_browse_all">Browse all apps</string>
+    <plurals name="store_results_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 
     <string name="detail_about">About</string>
     <string name="detail_sha256_label">Verified by Haho Studio · SHA-256</string>

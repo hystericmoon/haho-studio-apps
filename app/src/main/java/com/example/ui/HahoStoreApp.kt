@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,12 +68,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.model.StoreFilter
 import com.example.data.model.StoreTab
 import com.example.ui.components.LiquidGlassCanvasBackground
 import com.example.ui.components.UnknownAppsPermissionDialog
 import com.example.ui.components.expressiveSpring
 import com.example.ui.components.liquidGlass
 import com.example.ui.components.rememberHahoHaptics
+import com.example.ui.components.rememberReducedMotion
 import com.example.ui.components.springClickable
 import com.example.ui.screens.StoreScreen
 import com.example.ui.screens.UpdatesScreen
@@ -173,9 +177,10 @@ fun HahoStoreApp(
                     }
                 ) { innerPadding ->
                     val bottomClearance = if (useNavRail) 28.dp else 116.dp
+                    val reducedMotion = rememberReducedMotion()
                     Crossfade(
                         targetState = uiState.selectedTab,
-                        animationSpec = tween(durationMillis = 180),
+                        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 180),
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding),
@@ -186,6 +191,10 @@ fun HahoStoreApp(
                                 uiState = uiState,
                                 onSearchQueryChange = viewModel::onSearchQueryChange,
                                 onSelectFilter = viewModel::onSelectFilter,
+                                onResetFilters = {
+                                    viewModel.onSearchQueryChange("")
+                                    viewModel.onSelectFilter(StoreFilter.ALL)
+                                },
                                 onAppClick = { viewModel.onOpenDetail(it.entry.id) },
                                 onInstallOrUpdate = viewModel::onInstallOrUpdate,
                                 onOpenApp = viewModel::onOpenApp,
@@ -370,14 +379,15 @@ private fun FloatingLiquidGlassNavPill(
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
+    val reducedMotion = rememberReducedMotion()
     val capsuleShape = RoundedCornerShape(percent = 50)
-    val pillWidth = 268.dp
+    val pillWidth = 284.dp
     val innerPadding = 6.dp
     val segmentWidth = (pillWidth - innerPadding * 2) / 2
     val targetOffset = if (selectedTab == StoreTab.STORE) 0.dp else segmentWidth
     val animatedOffset by animateDpAsState(
         targetValue = targetOffset,
-        animationSpec = expressiveSpring(),
+        animationSpec = expressiveSpring(reducedMotion = reducedMotion),
         label = "optical_lens_slide"
     )
 
@@ -440,6 +450,7 @@ private fun FloatingLiquidGlassNavPill(
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(capsuleShape)
+                    .semantics { selected = storeSelected }
                     .springClickable(
                         pressedScale = 0.94f,
                         role = Role.Tab,
@@ -480,6 +491,7 @@ private fun FloatingLiquidGlassNavPill(
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(capsuleShape)
+                    .semantics { selected = updatesSelected }
                     .springClickable(
                         pressedScale = 0.94f,
                         role = Role.Tab,

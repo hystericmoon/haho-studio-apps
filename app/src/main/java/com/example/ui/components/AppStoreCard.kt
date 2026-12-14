@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.HorizontalDivider
@@ -112,10 +113,11 @@ fun AppStoreCard(
                         text = app.name,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 16.sp,
+                            lineHeight = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.textPrimary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
@@ -151,6 +153,21 @@ fun AppStoreCard(
                     onCancel = onCancel,
                     onOpenLinks = onCardClick
                 )
+            }
+
+            // Inline persistent error feedback so users know why an install failed before tapping Retry
+            val errorState = item.installState as? com.example.data.model.AppInstallState.Error
+            AnimatedVisibility(
+                visible = errorState != null,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                if (errorState != null) {
+                    InlineInstallErrorBanner(
+                        message = errorState.message,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
             }
 
             // BOTTOM ZONE: Full-width uncut 1–2 line tagline + subtle platform badges & tabular file size
@@ -256,6 +273,109 @@ fun AppStoreCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun InlineInstallErrorBanner(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = HahoTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.dangerContainer.copy(alpha = if (colors.isDark) 0.78f else 0.92f))
+            .border(0.8.dp, colors.danger.copy(alpha = 0.45f), shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ErrorOutline,
+            contentDescription = null,
+            tint = colors.danger,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+            color = colors.danger,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+fun AppStoreCardSkeleton(modifier: Modifier = Modifier) {
+    val colors = HahoTheme.colors
+    val blockColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlass(
+                shape = RoundedCornerShape(28.dp),
+                surfaceAlpha = if (colors.isDark) 0.64f else 0.74f,
+                shadowElevation = 6.dp
+            )
+            .padding(16.dp)
+            .testTag("store_skeleton_card")
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(blockColor)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.55f)
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(blockColor)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(62.dp)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(blockColor)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .width(86.dp)
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(blockColor)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.88f)
+                    .height(12.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(blockColor)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.62f)
+                    .height(12.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(blockColor)
+            )
         }
     }
 }

@@ -257,8 +257,27 @@ fun LiquidGlassCanvasBackground(
 }
 
 /**
+ * Checks Android's system "Remove animations" accessibility preference (ANIMATOR_DURATION_SCALE == 0).
+ */
+@Composable
+fun rememberReducedMotion(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(context) {
+        try {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        } catch (_: Exception) {
+            false
+        }
+    }
+}
+
+/**
  * Spring press-swell clickable modifier (dampingRatio = 0.65f, stiffness = 420f)
- * with Material ripple feedback and optional tactile haptic click.
+ * with Material ripple feedback, optional tactile haptic click, and reduced-motion support.
  */
 fun Modifier.springClickable(
     enabled: Boolean = true,
@@ -267,14 +286,19 @@ fun Modifier.springClickable(
     hapticOnClick: Boolean = true,
     onClick: () -> Unit
 ): Modifier = composed {
+    val reducedMotion = rememberReducedMotion()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) pressedScale else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 420f
-        ),
+        targetValue = if (isPressed && enabled && !reducedMotion) pressedScale else 1f,
+        animationSpec = if (reducedMotion) {
+            androidx.compose.animation.core.snap()
+        } else {
+            spring(
+                dampingRatio = 0.65f,
+                stiffness = 420f
+            )
+        },
         label = "spring_press_scale"
     )
     val haptics = rememberHahoHaptics()
@@ -340,12 +364,22 @@ fun rememberHahoHaptics(): HahoHaptics {
 /**
  * Reusable spring spec for Material 3 Expressive sliding optical lens and pill transitions.
  */
-fun <T> expressiveSpring() = spring<T>(
-    dampingRatio = 0.65f,
-    stiffness = 420f
-)
+fun <T> expressiveSpring(reducedMotion: Boolean = false): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    if (reducedMotion) {
+        androidx.compose.animation.core.snap()
+    } else {
+        spring(
+            dampingRatio = 0.65f,
+            stiffness = 420f
+        )
+    }
 
-fun <T> gentleExpressiveSpring() = spring<T>(
-    dampingRatio = Spring.DampingRatioLowBouncy,
-    stiffness = 380f
-)
+fun <T> gentleExpressiveSpring(reducedMotion: Boolean = false): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    if (reducedMotion) {
+        androidx.compose.animation.core.snap()
+    } else {
+        spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = 380f
+        )
+    }

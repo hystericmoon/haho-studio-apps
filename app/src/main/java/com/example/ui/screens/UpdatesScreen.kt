@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -66,116 +69,137 @@ fun UpdatesScreen(
     onOpenApp: (StoreAppItem) -> Unit,
     onCancelInstall: (String) -> Unit,
     onCheckNow: () -> Unit,
-    bottomNavClearance: Dp = 104.dp,
+    bottomNavClearance: Dp = 116.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
     val hasSelfUpdate = uiState.selfUpdateItem != null
     val hasPendingUpdates = uiState.pendingUpdateItems.isNotEmpty()
 
-    PullToRefreshBox(
-        isRefreshing = uiState.isRefreshing,
-        onRefresh = onCheckNow,
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .testTag("updates_list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 8.dp,
-                bottom = bottomNavClearance
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        val columns = if (maxWidth >= 600.dp) 2 else 1
+
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = onCheckNow,
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Self-Update Banner Card
-            uiState.selfUpdateItem?.let { selfItem ->
-                item(key = "self_update_banner") {
-                    SelfUpdateBannerCard(
-                        item = selfItem,
-                        onCardClick = { onAppClick(selfItem) },
-                        onUpdate = { onInstallOrUpdate(selfItem) },
-                        onOpen = { onOpenApp(selfItem) },
-                        onCancel = { onCancelInstall(selfItem.entry.id) }
-                    )
-                }
-            }
-
-            if (hasPendingUpdates) {
-                item(key = "pending_updates_header") {
-                    PendingUpdatesHeader(
-                        count = uiState.pendingUpdateItems.size,
-                        isRunning = uiState.isUpdateAllRunning,
-                        onUpdateAll = onUpdateAll
-                    )
-                }
-
-                items(
-                    items = uiState.pendingUpdateItems,
-                    key = { "pending_${it.entry.id}" }
-                ) { item ->
-                    AppStoreCard(
-                        item = item,
-                        onCardClick = { onAppClick(item) },
-                        onInstallOrUpdate = { onInstallOrUpdate(item) },
-                        onOpen = { onOpenApp(item) },
-                        onCancel = { onCancelInstall(item.entry.id) },
-                        showExpandableChangelog = true
-                    )
-                }
-            } else if (!hasSelfUpdate) {
-                item(key = "all_caught_up") {
-                    AllCaughtUpCard(
-                        isChecking = uiState.isRefreshing,
-                        onCheckNow = onCheckNow
-                    )
-                }
-            }
-
-            // Up to date section
-            if (uiState.upToDateItems.isNotEmpty()) {
-                item(key = "up_to_date_header") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 1040.dp)
+                    .testTag("updates_list"),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = bottomNavClearance
+                ),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Self-Update Banner Card
+                uiState.selfUpdateItem?.let { selfItem ->
+                    item(
+                        key = "self_update_banner",
+                        span = { GridItemSpan(maxLineSpan) }
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(colors.success)
-                        )
-                        Text(
-                            text = stringResource(R.string.section_up_to_date),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "${uiState.upToDateItems.size}",
-                            style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = colors.textMuted
+                        SelfUpdateBannerCard(
+                            item = selfItem,
+                            onCardClick = { onAppClick(selfItem) },
+                            onUpdate = { onInstallOrUpdate(selfItem) },
+                            onOpen = { onOpenApp(selfItem) },
+                            onCancel = { onCancelInstall(selfItem.entry.id) }
                         )
                     }
                 }
 
-                items(
-                    items = uiState.upToDateItems,
-                    key = { "uptodate_${it.entry.id}" }
-                ) { item ->
-                    AppStoreCard(
-                        item = item,
-                        onCardClick = { onAppClick(item) },
-                        onInstallOrUpdate = { onInstallOrUpdate(item) },
-                        onOpen = { onOpenApp(item) },
-                        onCancel = { onCancelInstall(item.entry.id) }
-                    )
+                if (hasPendingUpdates) {
+                    item(
+                        key = "pending_updates_header",
+                        span = { GridItemSpan(maxLineSpan) }
+                    ) {
+                        PendingUpdatesHeader(
+                            count = uiState.pendingUpdateItems.size,
+                            isRunning = uiState.isUpdateAllRunning,
+                            onUpdateAll = onUpdateAll
+                        )
+                    }
+
+                    items(
+                        items = uiState.pendingUpdateItems,
+                        key = { "pending_${it.entry.id}" }
+                    ) { item ->
+                        AppStoreCard(
+                            item = item,
+                            onCardClick = { onAppClick(item) },
+                            onInstallOrUpdate = { onInstallOrUpdate(item) },
+                            onOpen = { onOpenApp(item) },
+                            onCancel = { onCancelInstall(item.entry.id) },
+                            showExpandableChangelog = true
+                        )
+                    }
+                } else if (!hasSelfUpdate) {
+                    item(
+                        key = "all_caught_up",
+                        span = { GridItemSpan(maxLineSpan) }
+                    ) {
+                        AllCaughtUpCard(
+                            isChecking = uiState.isRefreshing,
+                            onCheckNow = onCheckNow
+                        )
+                    }
+                }
+
+                // Up to date section
+                if (uiState.upToDateItems.isNotEmpty()) {
+                    item(
+                        key = "up_to_date_header",
+                        span = { GridItemSpan(maxLineSpan) }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.success)
+                            )
+                            Text(
+                                text = stringResource(R.string.section_up_to_date),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "${uiState.upToDateItems.size}",
+                                style = MaterialTheme.typography.labelMedium.tabular(),
+                                color = colors.textMuted
+                            )
+                        }
+                    }
+
+                    items(
+                        items = uiState.upToDateItems,
+                        key = { "uptodate_${it.entry.id}" }
+                    ) { item ->
+                        AppStoreCard(
+                            item = item,
+                            onCardClick = { onAppClick(item) },
+                            onInstallOrUpdate = { onInstallOrUpdate(item) },
+                            onOpen = { onOpenApp(item) },
+                            onCancel = { onCancelInstall(item.entry.id) }
+                        )
+                    }
                 }
             }
         }
