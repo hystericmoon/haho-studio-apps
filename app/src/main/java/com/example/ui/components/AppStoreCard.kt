@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,12 +46,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.AppInstallState
 import com.example.data.model.CatalogFormatters
 import com.example.data.model.StoreAppItem
 import com.example.ui.theme.HahoTheme
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.parseAccentHex
 import com.example.ui.theme.tabular
 
+/**
+ * Pocket Instrument Modular App Card.
+ * Matte machined faceplate with numbered index rail (01..15), cartridge icon,
+ * monospace version/status stamps, physical tactile keycap CTA, and technical footer.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppStoreCard(
@@ -62,10 +68,10 @@ fun AppStoreCard(
     onOpen: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    indexNumber: Int? = null,
     showExpandableChangelog: Boolean = false
 ) {
     val colors = HahoTheme.colors
-    val cardShape = RoundedCornerShape(28.dp)
     val app = item.entry
     val accent = remember(app.accentHex) { parseAccentHex(app.accentHex) }
     var changelogExpanded by rememberSaveable(app.id) { mutableStateOf(false) }
@@ -73,14 +79,15 @@ fun AppStoreCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .liquidGlass(
-                shape = cardShape,
-                accentRim = accent,
-                surfaceAlpha = if (colors.isDark) 0.74f else 0.80f,
-                shadowElevation = if (colors.isDark) 14.dp else 8.dp
+            .padding(bottom = 3.dp)
+            .hardwareModule(
+                cornerRadius = 12.dp,
+                surfaceColor = colors.cardSurface,
+                borderColor = if (item.hasUpdate) colors.strongBorder else colors.cardBorder,
+                lipDepth = 3.dp
             )
-            .springClickable(
-                pressedScale = 0.985f,
+            .tactilePress(
+                travelDp = 1.5.dp,
                 role = Role.Button,
                 hapticOnClick = false,
                 onClick = onCardClick
@@ -90,17 +97,81 @@ fun AppStoreCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            // TOP ZONE: 52dp squircle icon | App Name + Version/New/Beta pills | Spring CTA pill
+            // MICRO-INDEX HARDWARE HEADER RAIL: 01 · CATEGORY · LED PIP
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (indexNumber != null) {
+                        Text(
+                            text = indexNumber.toString().padStart(2, '0'),
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp,
+                            color = colors.accent
+                        )
+                    }
+                    Text(
+                        text = app.category.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            letterSpacing = 0.8.sp
+                        ),
+                        color = colors.textMuted,
+                        maxLines = 1
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (item.hasUpdate) {
+                        Text(
+                            text = "UPD",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.5.sp,
+                            color = colors.accent
+                        )
+                    } else if (item.isInstalled) {
+                        Text(
+                            text = "INST",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.5.sp,
+                            color = colors.success
+                        )
+                    }
+                    HardwareLedDot(
+                        color = when {
+                            item.hasUpdate -> colors.accent
+                            item.isInstalled -> colors.success
+                            else -> accent
+                        },
+                        size = 6.dp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // TOP ZONE: 52dp cartridge icon | App Name + Version/New/Beta stamps | Tactile Keycap CTA
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppIconBadge(
                     app = app,
-                    size = 52.dp,
-                    cornerRadius = 16.dp
+                    size = 50.dp,
+                    cornerRadius = 10.dp
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -112,9 +183,9 @@ fun AppStoreCard(
                     Text(
                         text = app.name,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 16.sp,
+                            fontSize = 16.5.sp,
                             lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         ),
                         color = colors.textPrimary,
                         maxLines = 2,
@@ -126,7 +197,7 @@ fun AppStoreCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val versionLabel = if (showExpandableChangelog && item.installed != null && app.android != null) {
-                            "v${item.installed.versionName} → v${app.android.versionName}"
+                            "v${item.installed.versionName}→v${app.android.versionName}"
                         } else {
                             app.displayVersion
                         }
@@ -156,7 +227,7 @@ fun AppStoreCard(
             }
 
             // Inline persistent error feedback so users know why an install failed before tapping Retry
-            val errorState = item.installState as? com.example.data.model.AppInstallState.Error
+            val errorState = item.installState as? AppInstallState.Error
             AnimatedVisibility(
                 visible = errorState != null,
                 enter = expandVertically() + fadeIn(),
@@ -170,21 +241,25 @@ fun AppStoreCard(
                 }
             }
 
-            // BOTTOM ZONE: Full-width uncut 1–2 line tagline + subtle platform badges & tabular file size
-            Spacer(modifier = Modifier.height(11.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
+            // BOTTOM ZONE: Full-width uncut 1–2 line tagline + machined divider + spec footer
             Text(
                 text = app.tagline,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 13.5.sp,
-                    lineHeight = 19.sp
-                ),
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(11.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            HorizontalDivider(
+                color = colors.cardBorder,
+                thickness = 1.dp
+            )
+
+            Spacer(modifier = Modifier.height(9.dp))
 
             val distinctPlatforms = remember(app.id, app.platforms) {
                 app.platforms
@@ -202,8 +277,8 @@ fun AppStoreCard(
             ) {
                 FlowRow(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     distinctPlatforms.forEach { platformLabel ->
                         PlatformBadge(label = platformLabel)
@@ -213,8 +288,8 @@ fun AppStoreCard(
                 if (sizeText != null) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = sizeText,
-                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        text = sizeText.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.tabular(),
                         color = colors.textMuted,
                         maxLines = 1
                     )
@@ -224,28 +299,31 @@ fun AppStoreCard(
             // Optional expandable "What's new" section for Pending Updates cards
             val changelog = app.android?.changelog.orEmpty()
             if (showExpandableChangelog && changelog.isNotBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(
-                    color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
+                    color = colors.cardBorder,
                     thickness = 1.dp
                 )
                 val haptics = rememberHahoHaptics()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .clickable {
                             haptics.selection()
                             changelogExpanded = !changelogExpanded
                         }
-                        .padding(top = 10.dp, bottom = 2.dp)
+                        .padding(top = 9.dp, bottom = 2.dp)
                         .testTag("changelog_toggle_${app.id}"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = stringResource(R.string.section_whats_new),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = stringResource(R.string.section_whats_new).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp
+                        ),
                         color = colors.accent
                     )
                     Icon(
@@ -283,14 +361,14 @@ fun InlineInstallErrorBanner(
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(colors.dangerContainer.copy(alpha = if (colors.isDark) 0.78f else 0.92f))
-            .border(0.8.dp, colors.danger.copy(alpha = 0.45f), shape)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .background(colors.dangerContainer)
+            .border(1.25.dp, colors.danger, shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -314,66 +392,86 @@ fun InlineInstallErrorBanner(
 @Composable
 fun AppStoreCardSkeleton(modifier: Modifier = Modifier) {
     val colors = HahoTheme.colors
-    val blockColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+    val blockColor = colors.elevatedSurface
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .liquidGlass(
-                shape = RoundedCornerShape(28.dp),
-                surfaceAlpha = if (colors.isDark) 0.64f else 0.74f,
-                shadowElevation = 6.dp
+            .padding(bottom = 3.dp)
+            .hardwareModule(
+                cornerRadius = 12.dp,
+                surfaceColor = colors.cardSurface,
+                borderColor = colors.cardBorder,
+                lipDepth = 2.dp
             )
-            .padding(16.dp)
+            .padding(14.dp)
             .testTag("store_skeleton_card")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(blockColor)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(blockColor)
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(blockColor)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.55f)
+                            .fillMaxWidth(0.58f)
                             .height(14.dp)
-                            .clip(RoundedCornerShape(7.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .background(blockColor)
                     )
                     Box(
                         modifier = Modifier
-                            .width(62.dp)
-                            .height(12.dp)
-                            .clip(RoundedCornerShape(percent = 50))
+                            .width(64.dp)
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(4.dp))
                             .background(blockColor)
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .width(86.dp)
+                        .width(92.dp)
                         .height(36.dp)
-                        .clip(RoundedCornerShape(percent = 50))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(blockColor)
                 )
             }
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.88f)
+                    .fillMaxWidth(0.90f)
                     .height(12.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(3.dp))
                     .background(blockColor)
             )
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.62f)
+                    .fillMaxWidth(0.55f)
                     .height(12.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(3.dp))
                     .background(blockColor)
             )
         }
@@ -387,25 +485,24 @@ fun VersionPill(
     highlight: Boolean = false
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(
-                if (highlight) colors.accentContainer.copy(alpha = 0.85f)
-                else colors.elevatedSurface.copy(alpha = if (colors.isDark) 0.72f else 0.85f)
-            )
+            .background(if (highlight) colors.accentContainer else colors.recessedWell)
             .border(
-                width = 0.75.dp,
-                color = if (highlight) colors.accent.copy(alpha = 0.35f)
-                else if (colors.isDark) Color.White.copy(alpha = 0.10f) else colors.cardBorder,
+                width = 1.dp,
+                color = if (highlight) colors.accent else colors.cardBorder,
                 shape = shape
             )
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.tabular(),
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall.tabular().copy(
+                fontWeight = if (highlight) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 10.sp
+            ),
             color = if (highlight) colors.onAccentContainer else colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -416,22 +513,21 @@ fun VersionPill(
 @Composable
 fun NewReleasePill(modifier: Modifier = Modifier) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(colors.newBadgeContainer.copy(alpha = 0.90f))
-            .border(
-                width = 0.75.dp,
-                color = colors.newBadge.copy(alpha = 0.42f),
-                shape = shape
-            )
-            .padding(horizontal = 7.dp, vertical = 2.dp)
+            .background(colors.newBadgeContainer)
+            .border(width = 1.dp, color = colors.newBadge, shape = shape)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
             .testTag("badge_new")
     ) {
         Text(
-            text = stringResource(R.string.badge_new),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            text = stringResource(R.string.badge_new).uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp
+            ),
             color = colors.newBadge,
             maxLines = 1
         )
@@ -441,21 +537,20 @@ fun NewReleasePill(modifier: Modifier = Modifier) {
 @Composable
 fun BetaPill(modifier: Modifier = Modifier) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(colors.betaAmberContainer.copy(alpha = 0.90f))
-            .border(
-                width = 0.75.dp,
-                color = colors.betaAmber.copy(alpha = 0.42f),
-                shape = shape
-            )
-            .padding(horizontal = 7.dp, vertical = 2.dp)
+            .background(colors.betaAmberContainer)
+            .border(width = 1.dp, color = colors.betaAmber, shape = shape)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         Text(
-            text = stringResource(R.string.badge_beta),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            text = stringResource(R.string.badge_beta).uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp
+            ),
             color = colors.betaAmber,
             maxLines = 1
         )
@@ -468,22 +563,21 @@ fun PlatformBadge(
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(colors.elevatedSurface.copy(alpha = if (colors.isDark) 0.65f else 0.80f))
-            .border(
-                width = 0.75.dp,
-                color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
-                shape = shape
-            )
-            .padding(horizontal = 9.dp, vertical = 3.dp)
+            .background(colors.elevatedSurface)
+            .border(width = 1.dp, color = colors.cardBorder, shape = shape)
+            .padding(horizontal = 7.dp, vertical = 2.dp)
     ) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textMuted,
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 9.5.sp,
+                letterSpacing = 0.4.sp
+            ),
+            color = colors.textSecondary,
             maxLines = 1
         )
     }

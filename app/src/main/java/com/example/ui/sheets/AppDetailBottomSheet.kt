@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,7 +42,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -64,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,7 +69,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,6 +77,7 @@ import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.AppEntry
+import com.example.data.model.AppInstallState
 import com.example.data.model.CatalogFormatters
 import com.example.data.model.DesktopDownload
 import com.example.data.model.StoreAppItem
@@ -88,10 +85,14 @@ import com.example.data.model.UrlSafety
 import com.example.ui.components.AppActionButton
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.BetaPill
+import com.example.ui.components.HardwareLedDot
+import com.example.ui.components.HardwareSheetGrip
+import com.example.ui.components.InlineInstallErrorBanner
 import com.example.ui.components.NewReleasePill
-import com.example.ui.components.liquidGlass
+import com.example.ui.components.TactileKeycap
+import com.example.ui.components.hardwareModule
+import com.example.ui.components.recessedWell
 import com.example.ui.components.rememberHahoHaptics
-import com.example.ui.components.springClickable
 import com.example.ui.theme.HahoTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.parseAccentHex
@@ -120,7 +121,7 @@ fun AppDetailBottomSheet(
     val desktopRelease = app.desktop
     val shaCopiedMsg = stringResource(R.string.detail_sha_copied)
     val linkCopiedMsg = stringResource(R.string.detail_link_copied)
-    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
     fun copyAndNotify(label: String, text: String, toastMessage: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -165,33 +166,11 @@ fun AppDetailBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = sheetShape,
-        containerColor = colors.cardSurface.copy(alpha = if (colors.isDark) 0.94f else 0.96f),
+        containerColor = colors.background,
         contentColor = colors.textPrimary,
-        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.62f else 0.36f),
+        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.45f),
         dragHandle = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Glowing top specular rim across the 32dp sheet edge
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.5.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                0f to Color.Transparent,
-                                0.25f to Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.95f),
-                                0.5f to accent.copy(alpha = if (colors.isDark) 0.65f else 0.45f),
-                                0.75f to Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.95f),
-                                1f to Color.Transparent
-                            )
-                        )
-                )
-                BottomSheetDefaults.DragHandle(
-                    color = if (colors.isDark) Color.White.copy(alpha = 0.24f) else colors.cardBorder
-                )
-            }
+            HardwareSheetGrip(accentColor = colors.accent)
         },
         modifier = Modifier.testTag("app_detail_sheet")
     ) {
@@ -203,11 +182,11 @@ fun AppDetailBottomSheet(
                     .navigationBarsPadding()
                     .padding(bottom = 24.dp)
             ) {
-                // 1. HEADER: 64dp icon, Name, badges, top-right Share button, metadata strip, primary CTA
+                // 1. HEADER: 64dp cartridge icon, Name, badges, physical Share keycap, spec strip, primary keycap
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
+                        .padding(horizontal = 18.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -215,8 +194,8 @@ fun AppDetailBottomSheet(
                     ) {
                         AppIconBadge(
                             app = app,
-                            size = 64.dp,
-                            cornerRadius = 18.dp
+                            size = 62.dp,
+                            cornerRadius = 12.dp
                         )
 
                         Spacer(modifier = Modifier.width(14.dp))
@@ -227,17 +206,17 @@ fun AppDetailBottomSheet(
                         ) {
                             Text(
                                 text = app.name,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.headlineSmall,
                                 color = colors.textPrimary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
 
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                CategoryBadge(category = app.category)
+                                CategoryStamp(category = app.category)
                                 if (app.isPrerelease) {
                                     BetaPill()
                                 } else if (app.isNewRelease) {
@@ -248,22 +227,16 @@ fun AppDetailBottomSheet(
 
                         if (app.shareUrl.isNotBlank()) {
                             Spacer(modifier = Modifier.width(8.dp))
-                            Box(
+                            TactileKeycap(
+                                onClick = ::shareApp,
+                                containerColor = colors.cardSurface,
+                                borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.5f),
+                                lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
+                                cornerRadius = 9.dp,
+                                lipDepth = 2.5.dp,
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .liquidGlass(
-                                        shape = CircleShape,
-                                        tintColor = colors.elevatedSurface,
-                                        surfaceAlpha = if (colors.isDark) 0.78f else 0.88f,
-                                        accentRim = accent,
-                                        shadowElevation = 6.dp
-                                    )
-                                    .springClickable(
-                                        role = Role.Button,
-                                        onClick = ::shareApp
-                                    )
-                                    .testTag("detail_share_button"),
-                                contentAlignment = Alignment.Center
+                                    .testTag("detail_share_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Share,
@@ -277,7 +250,7 @@ fun AppDetailBottomSheet(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Metadata strip (version + size + release date + min Android version, tabular numbers)
+                    // Recessed technical specification readout strip
                     val minSdkText = androidRelease?.let {
                         stringResource(
                             R.string.detail_min_sdk,
@@ -285,39 +258,57 @@ fun AppDetailBottomSheet(
                         )
                     }
                     val metaParts = buildList {
-                        if (app.displayVersion.isNotBlank()) add(app.displayVersion)
+                        if (app.displayVersion.isNotBlank()) add(app.displayVersion.uppercase())
                         if (androidRelease != null) {
-                            add(CatalogFormatters.formatBytes(androidRelease.sizeBytes))
+                            add(CatalogFormatters.formatBytes(androidRelease.sizeBytes).uppercase())
                             val date = CatalogFormatters.formatReleaseDate(androidRelease.releasedAt)
-                            if (date.isNotBlank()) add(date)
-                            if (!minSdkText.isNullOrBlank()) add(minSdkText)
+                            if (date.isNotBlank()) add(date.uppercase())
+                            if (!minSdkText.isNullOrBlank()) add(minSdkText.uppercase())
                         } else if (desktopRelease != null) {
                             val platformsText = app.platforms
-                                .map { CatalogFormatters.formatPlatformLabel(it) }
+                                .map { CatalogFormatters.formatPlatformLabel(it).uppercase() }
                                 .distinct()
-                                .joinToString(" • ")
+                                .joinToString(" · ")
                             if (platformsText.isNotBlank()) add(platformsText)
                         }
                     }
 
-                    Text(
-                        text = metaParts.joinToString("  •  "),
-                        style = MaterialTheme.typography.labelMedium.tabular(),
-                        color = colors.textSecondary
-                    )
-
-                    if (item.isInstalled && item.installed != null && androidRelease != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        val statusText = if (item.hasUpdate) {
-                            "${stringResource(R.string.detail_installed_version, item.installed.versionName)}  →  v${androidRelease.versionName}"
-                        } else {
-                            "${stringResource(R.string.detail_installed_version, item.installed.versionName)}  •  ${stringResource(R.string.section_up_to_date)}"
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .recessedWell(cornerRadius = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = metaParts.joinToString("  /  "),
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = colors.textSecondary
+                            )
+                            if (item.isInstalled && item.installed != null && androidRelease != null) {
+                                val statusText = if (item.hasUpdate) {
+                                    "${stringResource(R.string.detail_installed_version, item.installed.versionName)}  →  v${androidRelease.versionName}"
+                                } else {
+                                    "${stringResource(R.string.detail_installed_version, item.installed.versionName)}  ·  ${stringResource(R.string.section_up_to_date)}"
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    HardwareLedDot(
+                                        color = if (item.hasUpdate) colors.accent else colors.success,
+                                        size = 6.dp
+                                    )
+                                    Text(
+                                        text = statusText.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.tabular().copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = if (item.hasUpdate) colors.accent else colors.success
+                                    )
+                                }
+                            }
                         }
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = if (item.hasUpdate) colors.accent else colors.success
-                        )
                     }
 
                     // Silent updates status badge on Android 12+ for Android installable apps
@@ -329,7 +320,7 @@ fun AppDetailBottomSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Full-width Primary CTA
+                    // Full-width Primary Hardware Keycap CTA
                     if (app.isAndroidInstallable) {
                         AppActionButton(
                             item = item,
@@ -339,12 +330,10 @@ fun AppDetailBottomSheet(
                             onOpenLinks = {},
                             fullWidth = true
                         )
-                        val errorState = item.installState as? com.example.data.model.AppInstallState.Error
+                        val errorState = item.installState as? AppInstallState.Error
                         if (errorState != null) {
                             Spacer(modifier = Modifier.height(10.dp))
-                            com.example.ui.components.InlineInstallErrorBanner(
-                                message = errorState.message
-                            )
+                            InlineInstallErrorBanner(message = errorState.message)
                         }
                     } else if (desktopRelease != null && desktopRelease.downloads.isNotEmpty()) {
                         val webDownload = desktopRelease.downloads.firstOrNull {
@@ -352,24 +341,22 @@ fun AppDetailBottomSheet(
                         }
                         val primaryDownload = webDownload ?: desktopRelease.downloads.first()
                         val isWeb = primaryDownload.platform.equals("web", ignoreCase = true)
-                        val buttonShape = RoundedCornerShape(percent = 50)
 
-                        Box(
+                        TactileKeycap(
+                            onClick = {
+                                if (isWeb) {
+                                    openWebUrl(primaryDownload.url)
+                                } else {
+                                    copyAndNotify(primaryDownload.label, primaryDownload.url, linkCopiedMsg)
+                                }
+                            },
+                            containerColor = colors.accent,
+                            borderColor = lerp(colors.accent, Color.Black, 0.25f),
+                            lipColor = lerp(colors.accent, Color.Black, 0.45f),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .clip(buttonShape)
-                                .background(colors.accent)
-                                .border(1.dp, Color.White.copy(alpha = 0.32f), buttonShape)
-                                .springClickable(role = Role.Button) {
-                                    if (isWeb) {
-                                        openWebUrl(primaryDownload.url)
-                                    } else {
-                                        copyAndNotify(primaryDownload.label, primaryDownload.url, linkCopiedMsg)
-                                    }
-                                }
-                                .testTag("detail_primary_desktop_cta"),
-                            contentAlignment = Alignment.Center
+                                .testTag("detail_primary_desktop_cta")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -383,16 +370,19 @@ fun AppDetailBottomSheet(
                                     },
                                     contentDescription = null,
                                     tint = colors.onAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = if (isWeb) {
-                                        stringResource(R.string.detail_open_web_app)
+                                        stringResource(R.string.detail_open_web_app).uppercase()
                                     } else {
-                                        stringResource(R.string.detail_copy_download_link)
+                                        stringResource(R.string.detail_copy_download_link).uppercase()
                                     },
-                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.5.sp,
+                                    letterSpacing = 0.6.sp,
                                     color = colors.onAccent
                                 )
                             }
@@ -400,54 +390,61 @@ fun AppDetailBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // 2. HORIZONTAL SCREENSHOT CAROUSEL
+                // 2. HORIZONTAL SCREENSHOT / HARDWARE SCHEMATIC CAROUSEL
                 ScreenshotCarousel(
                     app = app,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // 3. FULL DESCRIPTION + GLASS WHAT'S NEW CARD
+                // 3. DESCRIPTION + WHAT'S NEW + SHA-256 + DESKTOP + UNINSTALL
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = stringResource(R.string.detail_about),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = app.description,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.textSecondary
-                        )
+                    // ABOUT MODULE
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .hardwareModule(cornerRadius = 12.dp, lipDepth = 2.dp)
+                            .padding(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "01 · ${stringResource(R.string.detail_about).uppercase()}",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                letterSpacing = 0.8.sp,
+                                color = colors.textMuted
+                            )
+                            Text(
+                                text = app.description,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textPrimary
+                            )
+                        }
                     }
 
+                    // WHAT'S NEW MODULE
                     if (androidRelease != null && androidRelease.changelog.isNotBlank()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .liquidGlass(
-                                    shape = RoundedCornerShape(22.dp),
-                                    tintColor = colors.elevatedSurface,
-                                    surfaceAlpha = if (colors.isDark) 0.65f else 0.78f,
-                                    accentRim = accent,
-                                    shadowElevation = 6.dp
+                                .hardwareModule(
+                                    cornerRadius = 12.dp,
+                                    surfaceColor = colors.cardSurface,
+                                    borderColor = colors.cardBorder,
+                                    lipDepth = 2.dp
                                 )
+                                .padding(14.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -461,18 +458,21 @@ fun AppDetailBottomSheet(
                                             imageVector = Icons.Rounded.NewReleases,
                                             contentDescription = null,
                                             tint = colors.accent,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(15.dp)
                                         )
                                         Text(
-                                            text = stringResource(R.string.section_whats_new),
-                                            style = MaterialTheme.typography.titleSmall,
+                                            text = "02 · ${stringResource(R.string.section_whats_new).uppercase()}",
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.5.sp,
+                                            letterSpacing = 0.8.sp,
                                             color = colors.textPrimary
                                         )
                                     }
                                     Text(
-                                        text = "v${androidRelease.versionName}",
-                                        style = MaterialTheme.typography.labelMedium.tabular(),
-                                        color = colors.textMuted
+                                        text = "V${androidRelease.versionName}",
+                                        style = MaterialTheme.typography.labelSmall.tabular(),
+                                        color = colors.accent
                                     )
                                 }
                                 Text(
@@ -484,92 +484,107 @@ fun AppDetailBottomSheet(
                         }
                     }
 
-                    // 4. "Verified by Haho Studio · SHA-256" ROW WITH ONE-TAP COPY
+                    // 4. "Verified by Haho Studio · SHA-256" PLATE WITH RECESSED HEX LCD + COPY KEYCAP
                     if (androidRelease != null && androidRelease.sha256.isNotBlank()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .liquidGlass(
-                                    shape = RoundedCornerShape(22.dp),
-                                    tintColor = colors.elevatedSurface,
-                                    surfaceAlpha = if (colors.isDark) 0.62f else 0.76f,
-                                    accentRim = colors.success,
-                                    shadowElevation = 6.dp
+                                .hardwareModule(
+                                    cornerRadius = 12.dp,
+                                    surfaceColor = colors.cardSurface,
+                                    borderColor = colors.cardBorder,
+                                    lipDepth = 2.dp
                                 )
+                                .padding(14.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.VerifiedUser,
-                                    contentDescription = null,
-                                    tint = colors.success,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.detail_sha256_label),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = colors.textPrimary
-                                    )
-                                    Text(
-                                        text = androidRelease.sha256,
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontSize = 11.5.sp,
-                                        color = colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                val copyShape = RoundedCornerShape(percent = 50)
-                                Box(
-                                    modifier = Modifier
-                                        .height(36.dp)
-                                        .liquidGlass(
-                                            shape = copyShape,
-                                            tintColor = colors.cardSurface,
-                                            surfaceAlpha = 0.85f,
-                                            shadowElevation = 2.dp
-                                        )
-                                        .springClickable(role = Role.Button) {
-                                            copyAndNotify("SHA-256", androidRelease.sha256, shaCopiedMsg)
-                                        }
-                                        .testTag("detail_copy_sha256"),
-                                    contentAlignment = Alignment.Center
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.ContentCopy,
-                                            contentDescription = stringResource(R.string.cd_copy_sha),
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(14.dp)
+                                            imageVector = Icons.Rounded.VerifiedUser,
+                                            contentDescription = null,
+                                            tint = colors.success,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = stringResource(R.string.detail_copy),
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
+                                            text = stringResource(R.string.detail_sha256_label).uppercase(),
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            letterSpacing = 0.6.sp,
                                             color = colors.textPrimary
                                         )
+                                    }
+                                    HardwareLedDot(color = colors.success, size = 6.dp)
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .recessedWell(cornerRadius = 7.dp)
+                                            .padding(horizontal = 10.dp, vertical = 9.dp)
+                                    ) {
+                                        Text(
+                                            text = androidRelease.sha256,
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontSize = 11.sp,
+                                            color = colors.textSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    TactileKeycap(
+                                        onClick = {
+                                            copyAndNotify("SHA-256", androidRelease.sha256, shaCopiedMsg)
+                                        },
+                                        containerColor = colors.elevatedSurface,
+                                        borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.5f),
+                                        lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
+                                        cornerRadius = 7.dp,
+                                        lipDepth = 2.dp,
+                                        modifier = Modifier
+                                            .height(38.dp)
+                                            .testTag("detail_copy_sha256")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 11.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ContentCopy,
+                                                contentDescription = stringResource(R.string.cd_copy_sha),
+                                                tint = colors.textPrimary,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.detail_copy).uppercase(),
+                                                fontFamily = JetBrainsMonoFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.5.sp,
+                                                color = colors.textPrimary
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
 
-                    // 5. "ALSO ON DESKTOP" / "AVAILABLE ON DESKTOP & WEB" CARD
+                    // 5. "ALSO ON DESKTOP" / "AVAILABLE ON DESKTOP & WEB" PLATE
                     if (desktopRelease != null && desktopRelease.downloads.isNotEmpty()) {
                         DesktopLinksCard(
                             title = if (app.isAndroidInstallable) {
@@ -585,24 +600,20 @@ fun AppDetailBottomSheet(
                         )
                     }
 
-                    // 6. SUBTLE OUTLINED RED UNINSTALL BUTTON (installed non-self Android apps)
+                    // 6. EMERGENCY-STOP VERMILION UNINSTALL KEYCAP
                     if (app.isAndroidInstallable && item.isInstalled && !app.isSelf) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val uninstallShape = RoundedCornerShape(percent = 50)
-                        Box(
+                        Spacer(modifier = Modifier.height(2.dp))
+                        TactileKeycap(
+                            onClick = onUninstall,
+                            containerColor = colors.dangerContainer,
+                            borderColor = colors.danger,
+                            lipColor = lerp(colors.danger, Color.Black, 0.5f),
+                            cornerRadius = 9.dp,
+                            lipDepth = 2.5.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
-                                .liquidGlass(
-                                    shape = uninstallShape,
-                                    tintColor = colors.dangerContainer,
-                                    surfaceAlpha = if (colors.isDark) 0.55f else 0.72f,
-                                    accentRim = colors.danger,
-                                    shadowElevation = 2.dp
-                                )
-                                .springClickable(role = Role.Button, onClick = onUninstall)
-                                .testTag("detail_uninstall_button"),
-                            contentAlignment = Alignment.Center
+                                .height(46.dp)
+                                .testTag("detail_uninstall_button")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -612,12 +623,15 @@ fun AppDetailBottomSheet(
                                     imageVector = Icons.Rounded.DeleteOutline,
                                     contentDescription = null,
                                     tint = colors.danger,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.cta_uninstall),
-                                    style = MaterialTheme.typography.labelLarge,
+                                    text = stringResource(R.string.cta_uninstall).uppercase(),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 0.6.sp,
                                     color = colors.danger
                                 )
                             }
@@ -626,7 +640,7 @@ fun AppDetailBottomSheet(
                 }
             }
 
-            // Sheet-scoped SnackbarHost so copy confirmations appear right above the sheet
+            // Sheet-scoped SnackbarHost
             SnackbarHost(
                 hostState = localSnackbarHostState,
                 modifier = Modifier
@@ -636,9 +650,9 @@ fun AppDetailBottomSheet(
             ) { data ->
                 Snackbar(
                     snackbarData = data,
-                    containerColor = colors.elevatedSurface,
-                    contentColor = colors.textPrimary,
-                    shape = RoundedCornerShape(18.dp)
+                    containerColor = colors.highContrastButton,
+                    contentColor = colors.onHighContrastButton,
+                    shape = RoundedCornerShape(10.dp)
                 )
             }
         }
@@ -650,67 +664,60 @@ private fun SilentUpdateStatusBadge(
     silentReady: Boolean
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(6.dp)
     val tint = if (silentReady) colors.success else colors.textSecondary
-    val bg = if (silentReady) {
-        colors.successContainer.copy(alpha = 0.85f)
-    } else {
-        colors.elevatedSurface.copy(alpha = 0.75f)
-    }
-    val borderColor = if (silentReady) {
-        colors.success.copy(alpha = 0.42f)
-    } else if (colors.isDark) {
-        Color.White.copy(alpha = 0.12f)
-    } else {
-        colors.cardBorder
-    }
+    val bg = if (silentReady) colors.successContainer else colors.elevatedSurface
+    val borderColor = if (silentReady) colors.success else colors.cardBorder
 
     Row(
         modifier = Modifier
             .clip(shape)
             .background(bg)
-            .border(0.8.dp, borderColor, shape)
+            .border(1.dp, borderColor, shape)
             .padding(horizontal = 10.dp, vertical = 5.dp)
             .testTag("detail_silent_update_badge"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        HardwareLedDot(color = tint, size = 6.dp)
         Icon(
             imageVector = if (silentReady) Icons.Rounded.AutoAwesome else Icons.Rounded.TouchApp,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(14.dp)
+            modifier = Modifier.size(13.dp)
         )
         Text(
             text = if (silentReady) {
-                stringResource(R.string.detail_silent_updates_ready)
+                stringResource(R.string.detail_silent_updates_ready).uppercase()
             } else {
-                stringResource(R.string.detail_confirm_on_update)
+                stringResource(R.string.detail_confirm_on_update).uppercase()
             },
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            letterSpacing = 0.4.sp,
             color = tint
         )
     }
 }
 
 @Composable
-private fun CategoryBadge(category: String) {
+private fun CategoryStamp(category: String) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(colors.elevatedSurface.copy(alpha = 0.82f))
-            .border(
-                width = 0.75.dp,
-                color = if (colors.isDark) Color.White.copy(alpha = 0.10f) else colors.cardBorder,
-                shape = shape
-            )
-            .padding(horizontal = 9.dp, vertical = 3.dp)
+            .background(colors.elevatedSurface)
+            .border(1.dp, colors.cardBorder, shape)
+            .padding(horizontal = 7.dp, vertical = 2.dp)
     ) {
         Text(
-            text = category,
-            style = MaterialTheme.typography.labelSmall,
+            text = category.uppercase(),
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 10.sp,
+            letterSpacing = 0.5.sp,
             color = colors.textSecondary
         )
     }
@@ -722,22 +729,22 @@ private fun ScreenshotCarousel(
     modifier: Modifier = Modifier
 ) {
     val accent = parseAccentHex(app.accentHex)
-    val placeholders = listOf("Overview", "Workspace", "Controls")
+    val schematics = listOf("01 · OVERVIEW", "02 · WORKSPACE", "03 · CONTROLS")
 
     LazyRow(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (app.screenshots.isNotEmpty()) {
             itemsIndexed(app.screenshots) { idx, url ->
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = HahoTheme.colors.background,
-                    border = BorderStroke(1.dp, HahoTheme.colors.cardBorder),
+                    shape = RoundedCornerShape(12.dp),
+                    color = HahoTheme.colors.recessedWell,
+                    border = BorderStroke(1.25.dp, HahoTheme.colors.cardBorder),
                     modifier = Modifier
                         .width(220.dp)
-                        .height(148.dp)
+                        .height(144.dp)
                 ) {
                     AsyncImage(
                         model = url,
@@ -748,8 +755,8 @@ private fun ScreenshotCarousel(
                 }
             }
         } else {
-            itemsIndexed(placeholders) { idx, caption ->
-                DevicePreviewPlaceholderCard(
+            itemsIndexed(schematics) { idx, caption ->
+                HardwareSchematicCard(
                     app = app,
                     accent = accent,
                     caption = caption,
@@ -760,47 +767,47 @@ private fun ScreenshotCarousel(
     }
 }
 
+/**
+ * Technical blueprint / LCD schematic preview card (zero blurry glass orbs).
+ */
 @Composable
-private fun DevicePreviewPlaceholderCard(
+private fun HardwareSchematicCard(
     app: AppEntry,
     accent: Color,
     caption: String,
     variantIndex: Int
 ) {
-    val cardShape = RoundedCornerShape(22.dp)
-    val deepSurface = lerp(accent, Color(0xFF0A0E16), 0.86f)
-    val midSurface = lerp(accent, Color(0xFF131A28), 0.78f)
+    val colors = HahoTheme.colors
+    val cardShape = RoundedCornerShape(10.dp)
+    val screenBg = if (colors.isDark) Color(0xFF0D0F12) else Color(0xFF1A1C20)
+    val gridLine = Color.White.copy(alpha = 0.06f)
     val isDesktopPreview = app.isDesktopOnly
 
     Surface(
         shape = cardShape,
-        color = deepSurface,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.34f)),
+        color = screenBg,
+        border = BorderStroke(1.25.dp, colors.strongBorder),
         modifier = Modifier
-            .width(if (isDesktopPreview) 224.dp else 188.dp)
-            .height(142.dp)
+            .width(if (isDesktopPreview) 224.dp else 190.dp)
+            .height(136.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.linearGradient(listOf(midSurface, deepSurface)))
                 .drawBehind {
-                    val glowX = when (variantIndex) {
-                        0 -> size.width * 0.2f
-                        1 -> size.width * 0.8f
-                        else -> size.width * 0.5f
+                    val step = 18.dp.toPx()
+                    var x = step
+                    while (x < size.width) {
+                        drawLine(gridLine, Offset(x, 0f), Offset(x, size.height), 1f)
+                        x += step
                     }
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.30f), Color.Transparent),
-                            center = Offset(glowX, size.height * 0.25f),
-                            radius = size.width * 0.75f
-                        ),
-                        radius = size.width * 0.75f,
-                        center = Offset(glowX, size.height * 0.25f)
-                    )
+                    var y = step
+                    while (y < size.height) {
+                        drawLine(gridLine, Offset(0f, y), Offset(size.width, y), 1f)
+                        y += step
+                    }
                 }
-                .padding(14.dp)
+                .padding(12.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -811,69 +818,63 @@ private fun DevicePreviewPlaceholderCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        repeat(3) { dotIdx ->
-                            Box(
-                                modifier = Modifier
-                                    .size(if (isDesktopPreview) 6.dp else 5.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (dotIdx == 0) accent.copy(alpha = 0.85f)
-                                        else Color.White.copy(alpha = 0.22f)
-                                    )
-                            )
-                        }
-                    }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(percent = 50))
+                            .clip(RoundedCornerShape(3.dp))
                             .background(accent.copy(alpha = 0.22f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .border(1.dp, accent, RoundedCornerShape(3.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = caption,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
                             color = lerp(accent, Color.White, 0.45f)
                         )
                     }
+                    HardwareLedDot(color = accent, size = 6.dp)
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                // Wireframe technical layout blocks
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(if (variantIndex == 1) 0.55f else 0.72f)
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(Color.White.copy(alpha = 0.20f))
+                            .fillMaxWidth(if (variantIndex == 1) 0.55f else 0.78f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White.copy(alpha = 0.16f))
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(accent.copy(alpha = if (variantIndex == 0) 0.26f else 0.15f))
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(accent.copy(alpha = if (variantIndex == 0) 0.25f else 0.12f))
+                                .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                         )
                         Box(
                             modifier = Modifier
                                 .weight(if (variantIndex == 2) 1.3f else 0.8f)
-                                .height(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.08f))
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(4.dp))
                         )
                     }
                 }
 
                 Text(
-                    text = app.name,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    ),
-                    color = Color.White.copy(alpha = 0.72f),
+                    text = app.name.uppercase(),
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.6.sp,
+                    color = Color.White.copy(alpha = 0.70f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -893,30 +894,33 @@ private fun DesktopLinksCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlass(
-                shape = RoundedCornerShape(22.dp),
-                tintColor = colors.elevatedSurface,
-                surfaceAlpha = if (colors.isDark) 0.65f else 0.78f,
-                shadowElevation = 6.dp
+            .hardwareModule(
+                cornerRadius = 12.dp,
+                surfaceColor = colors.cardSurface,
+                borderColor = colors.cardBorder,
+                lipDepth = 2.dp
             )
             .testTag("desktop_links_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.textPrimary
+                text = title.uppercase(),
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.5.sp,
+                letterSpacing = 0.8.sp,
+                color = colors.textMuted
             )
 
             downloads.forEachIndexed { index, dl ->
                 if (index > 0) {
                     HorizontalDivider(
-                        color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
+                        color = colors.cardBorder,
                         thickness = 1.dp
                     )
                 }
@@ -938,13 +942,13 @@ private fun DesktopLinksCard(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = dl.label,
-                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp),
+                                style = MaterialTheme.typography.titleSmall,
                                 color = colors.textPrimary
                             )
                             val sizeFormatted = dl.sizeBytes?.let { CatalogFormatters.formatBytes(it) }
                             if (sizeFormatted != null) {
                                 Text(
-                                    text = sizeFormatted,
+                                    text = sizeFormatted.uppercase(),
                                     style = MaterialTheme.typography.labelSmall.tabular(),
                                     color = colors.textMuted
                                 )
@@ -956,23 +960,20 @@ private fun DesktopLinksCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val pillShape = RoundedCornerShape(percent = 50)
-                        Box(
+                        TactileKeycap(
+                            onClick = { onCopyLink(dl) },
+                            containerColor = colors.elevatedSurface,
+                            borderColor = colors.cardBorder,
+                            lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
+                            cornerRadius = 7.dp,
+                            lipDepth = 2.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(40.dp)
-                                .liquidGlass(
-                                    shape = pillShape,
-                                    tintColor = colors.cardSurface,
-                                    surfaceAlpha = 0.84f,
-                                    shadowElevation = 2.dp
-                                )
-                                .springClickable(role = Role.Button) { onCopyLink(dl) }
-                                .testTag("copy_link_${dl.platform}_$index"),
-                            contentAlignment = Alignment.Center
+                                .testTag("copy_link_${dl.platform}_$index")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
@@ -980,14 +981,14 @@ private fun DesktopLinksCard(
                                     imageVector = Icons.Rounded.ContentCopy,
                                     contentDescription = null,
                                     tint = colors.textPrimary,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = stringResource(R.string.detail_copy_download_link),
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
+                                    text = stringResource(R.string.detail_copy_download_link).uppercase(),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
                                     color = colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -996,19 +997,16 @@ private fun DesktopLinksCard(
                         }
 
                         if (isWeb) {
-                            Box(
+                            TactileKeycap(
+                                onClick = { onOpenWeb(dl) },
+                                containerColor = colors.accent,
+                                borderColor = lerp(colors.accent, Color.Black, 0.25f),
+                                lipColor = lerp(colors.accent, Color.Black, 0.45f),
+                                cornerRadius = 7.dp,
+                                lipDepth = 2.dp,
                                 modifier = Modifier
                                     .height(40.dp)
-                                    .liquidGlass(
-                                        shape = pillShape,
-                                        tintColor = colors.accentContainer,
-                                        surfaceAlpha = 0.90f,
-                                        accentRim = colors.accent,
-                                        shadowElevation = 3.dp
-                                    )
-                                    .springClickable(role = Role.Button) { onOpenWeb(dl) }
-                                    .testTag("open_web_${dl.platform}_$index"),
-                                contentAlignment = Alignment.Center
+                                    .testTag("open_web_${dl.platform}_$index")
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp),
@@ -1018,17 +1016,16 @@ private fun DesktopLinksCard(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                                         contentDescription = null,
-                                        tint = colors.onAccentContainer,
+                                        tint = colors.onAccent,
                                         modifier = Modifier.size(14.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = stringResource(R.string.detail_open_web_app),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = colors.onAccentContainer,
-                                        maxLines = 1
+                                        text = stringResource(R.string.cta_open).uppercase(),
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.5.sp,
+                                        color = colors.onAccent
                                     )
                                 }
                             }
@@ -1041,8 +1038,8 @@ private fun DesktopLinksCard(
 }
 
 private fun iconForPlatform(platform: String): ImageVector = when (platform.lowercase()) {
-    "macos" -> Icons.Rounded.LaptopMac
     "windows" -> Icons.Rounded.DesktopWindows
+    "macos" -> Icons.Rounded.LaptopMac
     "linux" -> Icons.Rounded.Terminal
     "web" -> Icons.Rounded.Language
     else -> Icons.Rounded.Computer

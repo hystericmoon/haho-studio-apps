@@ -1,19 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Outer rounded store badge -->
-    <path
-        android:fillColor="#FF6C9BFF"
-        android:pathData="M34,30 L74,30 C77.3,30 80,32.7 80,36 L80,72 C80,75.3 77.3,78 74,78 L34,78 C30.7,78 28,75.3 28,72 L28,36 C28,32.7 30.7,30 34,30 Z" />
-    <!-- Crisp geometric H monogram + downward arrow notch -->
-    <path
-        android:fillColor="#FF0B0E14"
-        android:pathData="M38,40 L46,40 L46,51 L62,51 L62,40 L70,40 L70,68 L62,68 L62,57 L46,57 L46,68 L38,68 Z" />
-    <!-- Subtle luminous studio dot accent -->
-    <path
-        android:fillColor="#FF34D399"
-        android:pathData="M54,23 C56.8,23 59,25.2 59,28 C59,30.8 56.8,33 54,33 C51.2,33 49,30.8 49,28 C49,25.2 51.2,23 54,23 Z" />
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="66dp"
+        android:height="66dp"
+        android:drawable="@drawable/haho_pocket_icon_fg"
+        android:gravity="center" />
+</layer-list>

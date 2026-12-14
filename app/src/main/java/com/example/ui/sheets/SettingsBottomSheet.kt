@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -47,8 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.example.BuildConfig
@@ -64,10 +64,14 @@ import com.example.data.model.CatalogFormatters
 import com.example.data.model.CheckFrequency
 import com.example.data.model.ThemeMode
 import com.example.ui.StoreUiState
-import com.example.ui.components.liquidGlass
+import com.example.ui.components.HardwareSheetGrip
+import com.example.ui.components.TactileKeycap
+import com.example.ui.components.hardwareModule
+import com.example.ui.components.recessedWell
 import com.example.ui.components.rememberHahoHaptics
-import com.example.ui.components.springClickable
+import com.example.ui.components.tactilePress
 import com.example.ui.theme.HahoTheme
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,7 +89,7 @@ fun SettingsBottomSheet(
     val colors = HahoTheme.colors
     val context = LocalContext.current
     val haptics = rememberHahoHaptics()
-    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -122,32 +126,11 @@ fun SettingsBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = sheetShape,
-        containerColor = colors.cardSurface.copy(alpha = if (colors.isDark) 0.94f else 0.96f),
+        containerColor = colors.background,
         contentColor = colors.textPrimary,
-        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.62f else 0.36f),
+        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.45f),
         dragHandle = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.5.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                0f to Color.Transparent,
-                                0.25f to Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.95f),
-                                0.5f to colors.accent.copy(alpha = if (colors.isDark) 0.58f else 0.40f),
-                                0.75f to Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.95f),
-                                1f to Color.Transparent
-                            )
-                        )
-                )
-                BottomSheetDefaults.DragHandle(
-                    color = if (colors.isDark) Color.White.copy(alpha = 0.24f) else colors.cardBorder
-                )
-            }
+            HardwareSheetGrip(accentColor = colors.accent)
         },
         modifier = Modifier.testTag("settings_sheet")
     ) {
@@ -156,37 +139,42 @@ fun SettingsBottomSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 18.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.textPrimary
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "SYSTEM CONFIGURATION",
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.sp,
+                    color = colors.accent
+                )
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.textPrimary
+                )
+            }
 
-            // 1. Check for updates now + Last checked timestamp
-            SettingsGroupCard {
+            // 01. CATALOG SYNC
+            SettingsModulePlate(sectionCode = "01 · CATALOG SYNC") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val btnShape = RoundedCornerShape(percent = 50)
-                    Box(
+                    TactileKeycap(
+                        onClick = onCheckNow,
+                        enabled = !uiState.isRefreshing,
+                        containerColor = colors.accent,
+                        borderColor = lerp(colors.accent, Color.Black, 0.25f),
+                        lipColor = lerp(colors.accent, Color.Black, 0.45f),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
-                            .clip(btnShape)
-                            .background(colors.accent)
-                            .border(1.dp, Color.White.copy(alpha = 0.32f), btnShape)
-                            .springClickable(
-                                enabled = !uiState.isRefreshing,
-                                role = Role.Button,
-                                onClick = onCheckNow
-                            )
-                            .testTag("settings_check_now_button"),
-                        contentAlignment = Alignment.Center
+                            .testTag("settings_check_now_button")
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -194,7 +182,7 @@ fun SettingsBottomSheet(
                         ) {
                             if (uiState.isRefreshing) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(15.dp),
                                     strokeWidth = 2.dp,
                                     color = colors.onAccent
                                 )
@@ -203,17 +191,20 @@ fun SettingsBottomSheet(
                                     imageVector = Icons.Rounded.Refresh,
                                     contentDescription = null,
                                     tint = colors.onAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (uiState.isRefreshing) {
-                                    stringResource(R.string.cta_checking)
+                                    stringResource(R.string.cta_checking).uppercase()
                                 } else {
-                                    stringResource(R.string.settings_check_updates)
+                                    stringResource(R.string.settings_check_updates).uppercase()
                                 },
-                                style = MaterialTheme.typography.labelLarge,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                letterSpacing = 0.6.sp,
                                 color = colors.onAccent
                             )
                         }
@@ -227,8 +218,8 @@ fun SettingsBottomSheet(
                     } ?: stringResource(R.string.settings_last_checked_never)
 
                     Text(
-                        text = lastCheckedLabel,
-                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        text = lastCheckedLabel.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.tabular(),
                         color = colors.textMuted,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center
@@ -236,15 +227,15 @@ fun SettingsBottomSheet(
                 }
             }
 
-            // 2. Background check frequency + Wi-Fi only switch
-            SettingsGroupCard {
+            // 02. BACKGROUND CHECKS + WI-FI ONLY
+            SettingsModulePlate(sectionCode = "02 · SCHEDULER") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.settings_frequency_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary
                     )
-                    SegmentedSelectorRow(
+                    HardwareRockerSelectorRow(
                         options = CheckFrequency.entries.map { it to it.label },
                         selected = uiState.settings.checkFrequency,
                         onSelect = ::handleFrequencySelection,
@@ -253,9 +244,9 @@ fun SettingsBottomSheet(
                 }
 
                 HorizontalDivider(
-                    color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
+                    color = colors.cardBorder,
                     thickness = 1.dp,
-                    modifier = Modifier.padding(vertical = 14.dp)
+                    modifier = Modifier.padding(vertical = 12.dp)
                 )
 
                 Row(
@@ -266,7 +257,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.Wifi,
                         contentDescription = null,
                         tint = colors.accent,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -292,7 +283,7 @@ fun SettingsBottomSheet(
                             checkedThumbColor = colors.onAccent,
                             checkedTrackColor = colors.accent,
                             uncheckedThumbColor = colors.textSecondary,
-                            uncheckedTrackColor = colors.background,
+                            uncheckedTrackColor = colors.recessedWell,
                             uncheckedBorderColor = colors.cardBorder
                         ),
                         modifier = Modifier.testTag("settings_wifi_only_switch")
@@ -300,8 +291,8 @@ fun SettingsBottomSheet(
                 }
             }
 
-            // 3. System Install Capabilities: Silent updates (Android 12+) + Install unknown apps
-            SettingsGroupCard {
+            // 03. SYSTEM CAPABILITIES
+            SettingsModulePlate(sectionCode = "03 · INSTALL ENGINE") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -310,7 +301,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = if (uiState.supportsSilentUpdates) colors.success else colors.textMuted,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -342,9 +333,9 @@ fun SettingsBottomSheet(
                 }
 
                 HorizontalDivider(
-                    color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
+                    color = colors.cardBorder,
                     thickness = 1.dp,
-                    modifier = Modifier.padding(vertical = 14.dp)
+                    modifier = Modifier.padding(vertical = 12.dp)
                 )
 
                 Row(
@@ -355,7 +346,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.Security,
                         contentDescription = null,
                         tint = if (uiState.canInstallUnknownApps) colors.success else colors.betaAmber,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -375,32 +366,31 @@ fun SettingsBottomSheet(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    val manageShape = RoundedCornerShape(percent = 50)
-                    Box(
+                    TactileKeycap(
+                        onClick = ::openUnknownSourcesSettings,
+                        containerColor = colors.elevatedSurface,
+                        borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.5f),
+                        lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
+                        cornerRadius = 7.dp,
+                        lipDepth = 2.dp,
                         modifier = Modifier
                             .height(38.dp)
-                            .liquidGlass(
-                                shape = manageShape,
-                                tintColor = colors.cardSurface,
-                                surfaceAlpha = 0.85f,
-                                shadowElevation = 2.dp
-                            )
-                            .springClickable(role = Role.Button, onClick = ::openUnknownSourcesSettings)
-                            .testTag("settings_unknown_apps_button"),
-                        contentAlignment = Alignment.Center
+                            .testTag("settings_unknown_apps_button")
                     ) {
                         Text(
-                            text = stringResource(R.string.settings_unknown_action),
-                            style = MaterialTheme.typography.labelLarge,
+                            text = stringResource(R.string.settings_unknown_action).uppercase(),
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp,
                             color = colors.textPrimary,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            modifier = Modifier.padding(horizontal = 14.dp)
                         )
                     }
                 }
             }
 
-            // 4. Theme Switcher (System / Dark / Light)
-            SettingsGroupCard {
+            // 04. CHASSIS THEME
+            SettingsModulePlate(sectionCode = "04 · CHASSIS FINISH") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -409,7 +399,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.DarkMode,
                         contentDescription = null,
                         tint = colors.accent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                     Text(
                         text = stringResource(R.string.settings_appearance),
@@ -418,7 +408,7 @@ fun SettingsBottomSheet(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                SegmentedSelectorRow(
+                HardwareRockerSelectorRow(
                     options = ThemeMode.entries.map { it to it.label },
                     selected = uiState.settings.themeMode,
                     onSelect = onThemeModeChange,
@@ -426,8 +416,8 @@ fun SettingsBottomSheet(
                 )
             }
 
-            // 5. Demo Mode Toggle
-            SettingsGroupCard {
+            // 05. DEMO MODE
+            SettingsModulePlate(sectionCode = "05 · SIMULATION") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -436,7 +426,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.Science,
                         contentDescription = null,
                         tint = colors.betaAmber,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -462,7 +452,7 @@ fun SettingsBottomSheet(
                             checkedThumbColor = colors.onAccent,
                             checkedTrackColor = colors.accent,
                             uncheckedThumbColor = colors.textSecondary,
-                            uncheckedTrackColor = colors.background,
+                            uncheckedTrackColor = colors.recessedWell,
                             uncheckedBorderColor = colors.cardBorder
                         ),
                         modifier = Modifier.testTag("settings_demo_mode_switch")
@@ -475,7 +465,7 @@ fun SettingsBottomSheet(
                     R.string.settings_version_footer,
                     BuildConfig.VERSION_NAME,
                     BuildConfig.VERSION_CODE
-                ),
+                ).uppercase(),
                 style = MaterialTheme.typography.labelSmall.tabular(),
                 color = colors.textMuted,
                 textAlign = TextAlign.Center,
@@ -488,32 +478,42 @@ fun SettingsBottomSheet(
 }
 
 @Composable
-private fun SettingsGroupCard(
+private fun SettingsModulePlate(
+    sectionCode: String,
     content: @Composable () -> Unit
 ) {
     val colors = HahoTheme.colors
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlass(
-                shape = RoundedCornerShape(22.dp),
-                tintColor = colors.elevatedSurface,
-                surfaceAlpha = if (colors.isDark) 0.65f else 0.78f,
-                shadowElevation = 6.dp
+            .hardwareModule(
+                cornerRadius = 12.dp,
+                surfaceColor = colors.cardSurface,
+                borderColor = colors.cardBorder,
+                lipDepth = 2.dp
             )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(14.dp)
         ) {
+            Text(
+                text = sectionCode,
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                color = colors.textMuted
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             content()
         }
     }
 }
 
 @Composable
-private fun <T> SegmentedSelectorRow(
+private fun <T> HardwareRockerSelectorRow(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
@@ -521,45 +521,32 @@ private fun <T> SegmentedSelectorRow(
 ) {
     val colors = HahoTheme.colors
     val haptics = rememberHahoHaptics()
-    val containerShape = RoundedCornerShape(percent = 50)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(containerShape)
-            .background(colors.background.copy(alpha = if (colors.isDark) 0.72f else 0.80f))
-            .border(
-                width = 0.75.dp,
-                color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.cardBorder,
-                shape = containerShape
-            )
+            .recessedWell(cornerRadius = 9.dp)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         options.forEachIndexed { idx, (value, label) ->
             val isSelected = value == selected
-            val itemShape = RoundedCornerShape(percent = 50)
+            val itemShape = RoundedCornerShape(6.dp)
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(38.dp)
                     .clip(itemShape)
-                    .background(
-                        if (isSelected) colors.accentContainer.copy(alpha = 0.95f)
-                        else Color.Transparent
-                    )
+                    .background(if (isSelected) colors.highContrastButton else Color.Transparent)
                     .then(
                         if (isSelected) {
-                            Modifier.border(
-                                width = 0.8.dp,
-                                color = colors.accent.copy(alpha = 0.45f),
-                                shape = itemShape
-                            )
+                            Modifier.border(1.dp, colors.highContrastButton, itemShape)
                         } else {
                             Modifier
                         }
                     )
-                    .springClickable(
+                    .tactilePress(
+                        travelDp = 1.dp,
                         role = Role.RadioButton,
                         hapticOnClick = false
                     ) {
@@ -572,11 +559,11 @@ private fun <T> SegmentedSelectorRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.tabular().copy(
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                    ),
-                    color = if (isSelected) colors.onAccentContainer else colors.textSecondary,
+                    text = label.uppercase(),
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.5.sp,
+                    color = if (isSelected) colors.onHighContrastButton else colors.textSecondary,
                     maxLines = 1
                 )
             }

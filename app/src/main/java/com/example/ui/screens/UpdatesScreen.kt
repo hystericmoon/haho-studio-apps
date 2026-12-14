@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,9 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Refresh
@@ -35,10 +32,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,15 +43,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.StoreAppItem
 import com.example.ui.StoreUiState
 import com.example.ui.components.AppActionButton
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.AppStoreCard
-import com.example.ui.components.liquidGlass
-import com.example.ui.components.springClickable
+import com.example.ui.components.HardwareLedDot
+import com.example.ui.components.TactileKeycap
+import com.example.ui.components.hardwareModule
+import com.example.ui.components.recessedWell
+import com.example.ui.components.tactilePress
 import com.example.ui.theme.HahoTheme
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +69,7 @@ fun UpdatesScreen(
     onOpenApp: (StoreAppItem) -> Unit,
     onCancelInstall: (String) -> Unit,
     onCheckNow: () -> Unit,
-    bottomNavClearance: Dp = 116.dp,
+    bottomNavClearance: Dp = 24.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
@@ -97,13 +97,13 @@ fun UpdatesScreen(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 8.dp,
+                    top = 12.dp,
                     bottom = bottomNavClearance
                 ),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Self-Update Banner Card
+                // Self-Update Firmware Banner
                 uiState.selfUpdateItem?.let { selfItem ->
                     item(
                         key = "self_update_banner",
@@ -131,12 +131,13 @@ fun UpdatesScreen(
                         )
                     }
 
-                    items(
+                    itemsIndexed(
                         items = uiState.pendingUpdateItems,
-                        key = { "pending_${it.entry.id}" }
-                    ) { item ->
+                        key = { _, item -> "pending_${item.entry.id}" }
+                    ) { index, item ->
                         AppStoreCard(
                             item = item,
+                            indexNumber = index + 1,
                             onCardClick = { onAppClick(item) },
                             onInstallOrUpdate = { onInstallOrUpdate(item) },
                             onOpen = { onOpenApp(item) },
@@ -169,31 +170,30 @@ fun UpdatesScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.success)
-                            )
+                            HardwareLedDot(color = colors.success, size = 7.dp)
                             Text(
-                                text = stringResource(R.string.section_up_to_date),
-                                style = MaterialTheme.typography.titleSmall,
+                                text = stringResource(R.string.section_up_to_date).uppercase(),
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                letterSpacing = 0.7.sp,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "${uiState.upToDateItems.size}",
-                                style = MaterialTheme.typography.labelMedium.tabular(),
+                                text = "[${uiState.upToDateItems.size.toString().padStart(2, '0')}]",
+                                style = MaterialTheme.typography.labelSmall.tabular(),
                                 color = colors.textMuted
                             )
                         }
                     }
 
-                    items(
+                    itemsIndexed(
                         items = uiState.upToDateItems,
-                        key = { "uptodate_${it.entry.id}" }
-                    ) { item ->
+                        key = { _, item -> "uptodate_${item.entry.id}" }
+                    ) { index, item ->
                         AppStoreCard(
                             item = item,
+                            indexNumber = index + 1,
                             onCardClick = { onAppClick(item) },
                             onInstallOrUpdate = { onInstallOrUpdate(item) },
                             onOpen = { onOpenApp(item) },
@@ -215,102 +215,112 @@ private fun SelfUpdateBannerCard(
     onCancel: () -> Unit
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(28.dp)
     val targetVersion = item.entry.android?.versionName.orEmpty()
     val changelog = item.entry.android?.changelog.orEmpty()
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlass(
-                shape = shape,
-                tintColor = colors.accentContainer,
-                surfaceAlpha = if (colors.isDark) 0.80f else 0.88f,
-                accentRim = colors.accent,
-                shadowElevation = 16.dp
+            .padding(bottom = 3.dp)
+            .hardwareModule(
+                cornerRadius = 12.dp,
+                surfaceColor = colors.cardSurface,
+                borderColor = colors.accent,
+                lipDepth = 3.dp
             )
-            .springClickable(
-                pressedScale = 0.985f,
+            .tactilePress(
+                travelDp = 1.5.dp,
                 role = Role.Button,
                 hapticOnClick = false,
                 onClick = onCardClick
             )
             .testTag("self_update_banner_card")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            colors.accent.copy(alpha = 0.18f),
-                            Color.Transparent
-                        )
-                    )
-                )
-                .padding(16.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Industrial Safety-Orange top bar
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.accent)
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AppIconBadge(
-                    app = item.entry,
-                    size = 46.dp,
-                    cornerRadius = 14.dp
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SystemUpdate,
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "STORE UPDATE",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = colors.accent
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = colors.onAccent,
+                        modifier = Modifier.size(13.dp)
+                    )
                     Text(
-                        text = "${stringResource(R.string.self_update_title)} — v$targetVersion",
-                        style = MaterialTheme.typography.titleSmall.tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = "STORE FIRMWARE UPDATE",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.8.sp,
+                        color = colors.onAccent
                     )
                 }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                AppActionButton(
-                    item = item,
-                    onInstallOrUpdate = onUpdate,
-                    onOpen = onOpen,
-                    onCancel = onCancel,
-                    onOpenLinks = onCardClick
+                Text(
+                    text = "V$targetVersion",
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    color = colors.onAccent
                 )
             }
 
-            if (changelog.isNotBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = changelog,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppIconBadge(
+                        app = item.entry,
+                        size = 46.dp,
+                        cornerRadius = 9.dp
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.self_update_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (changelog.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = changelog,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    AppActionButton(
+                        item = item,
+                        onInstallOrUpdate = onUpdate,
+                        onOpen = onOpen,
+                        onCancel = onCancel,
+                        onOpenLinks = onCardClick
+                    )
+                }
             }
         }
     }
@@ -324,7 +334,6 @@ private fun PendingUpdatesHeader(
 ) {
     val colors = HahoTheme.colors
     val titleText = pluralStringResource(R.plurals.updates_available, count, count)
-    val pillShape = RoundedCornerShape(percent = 50)
 
     Row(
         modifier = Modifier
@@ -333,64 +342,51 @@ private fun PendingUpdatesHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = titleText,
-            style = MaterialTheme.typography.titleSmall.tabular(),
-            color = colors.textPrimary
-        )
-
-        val btnModifier = if (isRunning) {
-            Modifier
-                .height(38.dp)
-                .liquidGlass(
-                    shape = pillShape,
-                    tintColor = colors.elevatedSurface,
-                    surfaceAlpha = 0.82f,
-                    shadowElevation = 4.dp
-                )
-        } else {
-            Modifier
-                .height(38.dp)
-                .shadow(
-                    elevation = 8.dp,
-                    shape = pillShape,
-                    ambientColor = colors.accent.copy(alpha = 0.45f),
-                    spotColor = colors.accent.copy(alpha = 0.45f)
-                )
-                .clip(pillShape)
-                .background(colors.accent)
-                .border(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.35f),
-                    shape = pillShape
-                )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            HardwareLedDot(color = colors.accent, size = 7.dp)
+            Text(
+                text = titleText.uppercase(),
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                letterSpacing = 0.6.sp,
+                color = colors.textPrimary
+            )
         }
 
-        Box(
-            modifier = btnModifier
-                .springClickable(
-                    enabled = !isRunning,
-                    role = Role.Button,
-                    onClick = onUpdateAll
-                )
-                .testTag("update_all_button"),
-            contentAlignment = Alignment.Center
+        TactileKeycap(
+            onClick = onUpdateAll,
+            enabled = !isRunning,
+            containerColor = if (isRunning) colors.elevatedSurface else colors.accent,
+            borderColor = if (isRunning) colors.cardBorder else lerp(colors.accent, Color.Black, 0.25f),
+            lipColor = if (isRunning) colors.cardBorder else lerp(colors.accent, Color.Black, 0.45f),
+            cornerRadius = 8.dp,
+            lipDepth = 2.5.dp,
+            modifier = Modifier
+                .height(38.dp)
+                .testTag("update_all_button")
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (isRunning) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(13.dp),
                         strokeWidth = 2.dp,
                         color = colors.accent
                     )
                 }
                 Text(
-                    text = if (isRunning) "Updating…" else stringResource(R.string.cta_update_all),
-                    style = MaterialTheme.typography.labelLarge,
+                    text = if (isRunning) "UPDATING…" else stringResource(R.string.cta_update_all).uppercase(),
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.5.sp,
                     color = if (isRunning) colors.textSecondary else colors.onAccent
                 )
             }
@@ -404,43 +400,55 @@ private fun AllCaughtUpCard(
     onCheckNow: () -> Unit
 ) {
     val colors = HahoTheme.colors
-    val cardShape = RoundedCornerShape(28.dp)
-    val buttonShape = RoundedCornerShape(percent = 50)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlass(
-                shape = cardShape,
-                accentRim = colors.success,
-                surfaceAlpha = if (colors.isDark) 0.74f else 0.82f,
-                shadowElevation = 14.dp
+            .padding(bottom = 3.dp)
+            .hardwareModule(
+                cornerRadius = 12.dp,
+                surfaceColor = colors.cardSurface,
+                borderColor = colors.cardBorder,
+                lipDepth = 3.dp
             )
             .testTag("all_caught_up_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 22.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(colors.successContainer.copy(alpha = 0.90f))
-                    .border(1.dp, colors.success.copy(alpha = 0.38f), CircleShape),
+                    .size(56.dp)
+                    .recessedWell(
+                        cornerRadius = 10.dp,
+                        fillColor = colors.successContainer,
+                        borderColor = colors.success
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = null,
                     tint = colors.success,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = "STATUS · NOMINAL",
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 1.sp,
+                color = colors.success
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = stringResource(R.string.all_caught_up_title),
@@ -460,32 +468,24 @@ private fun AllCaughtUpCard(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Box(
+            TactileKeycap(
+                onClick = onCheckNow,
+                enabled = !isChecking,
+                containerColor = colors.elevatedSurface,
+                borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.5f),
+                lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
                 modifier = Modifier
                     .height(44.dp)
-                    .liquidGlass(
-                        shape = buttonShape,
-                        tintColor = colors.elevatedSurface,
-                        surfaceAlpha = if (colors.isDark) 0.80f else 0.88f,
-                        accentRim = colors.accent,
-                        shadowElevation = 6.dp
-                    )
-                    .springClickable(
-                        enabled = !isChecking,
-                        role = Role.Button,
-                        onClick = onCheckNow
-                    )
-                    .testTag("updates_check_now_button"),
-                contentAlignment = Alignment.Center
+                    .testTag("updates_check_now_button")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (isChecking) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(15.dp),
                             strokeWidth = 2.dp,
                             color = colors.accent
                         )
@@ -494,16 +494,19 @@ private fun AllCaughtUpCard(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
                             tint = colors.accent,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                     Text(
                         text = if (isChecking) {
-                            stringResource(R.string.cta_checking)
+                            stringResource(R.string.cta_checking).uppercase()
                         } else {
-                            stringResource(R.string.cta_check_now)
+                            stringResource(R.string.cta_check_now).uppercase()
                         },
-                        style = MaterialTheme.typography.labelLarge,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp,
+                        letterSpacing = 0.6.sp,
                         color = colors.textPrimary
                     )
                 }

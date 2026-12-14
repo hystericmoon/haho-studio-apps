@@ -1,73 +1,75 @@
-# Haho Store — Design System & Handoff (`DESIGN.md`)
+# DESIGN.md — Haho Store ("Pocket Instrument")
 
-**Visual Direction:** Material 3 Expressive + Native Liquid Glass (Android / Jetpack Compose)
-**Product Archetype:** Personal Mobile App Store & Background Updater (Phone 1-col → Tablet/Foldable 2-col + Navigation Rail)
-
----
-
-## 1. Color & Material Tokens (`ui/theme/Color.kt`, `Theme.kt`)
-
-| Role | Dark Mode (Default) | Light Mode | Notes |
-| --- | --- | --- | --- |
-| Canvas Background | `#08090D` | `#F2F4F8` | Deep obsidian / crisp cool paper |
-| Glass Surface Base | `#161922` (74–80% α) | `#FFFFFF` (78–86% α) | Smoked dark / luminous milky glass |
-| Elevated Glass | `#1D2230` | `#E7ECF5` | Sub-cards, pills, chips |
-| Primary Text | `#F4F7FC` | `#0D1321` | High contrast (> 13:1) |
-| Secondary Text | `#AAB8CC` | `#3E4C63` | WCAG AA compliant (> 7:1) |
-| Muted Text | `#8B99B0` | `#516077` | WCAG AA compliant (>= 5.2:1 on glass) |
-| Primary Accent | `#6C9BFF` (`onAccent: #071022`) | `#2D64F0` (`onAccent: #FFFFFF`) | Primary CTAs, active optical lens |
-| Success / Silent Ready | `#34D399` (`#0F2D24` fill) | `#0B8A61` (`#D6F6EA` fill) | SHA-256 verified, up to date, silent updates |
-| New Release Pill | `#2DD4BF` (`#102E2C` fill) | `#0F766E` (`#CCFBF1` fill) | Releases within 7 days |
-| Beta / Warning | `#FBBF24` (`#302410` fill) | `#B45309` (`#FEF3C7` fill) | Prereleases, Demo badge, Unknown Apps prompt |
-| Danger / Error | `#F87171` (`#33161B` fill) | `#DC2626` (`#FEE2E2` fill) | Inline error banner, Retry pill, Uninstall |
-
-### Ambient Backdrop Orbs (`LiquidGlassCanvasBackground`)
-- Architectural grid: `28.dp` spacing, `0.75.dp` hairline (`3.6%` white dark / `4.5%` slate light).
-- 3 Chromatic Glow Orbs blurred exclusively on the background layer via `Modifier.blur(52.dp)` (`RenderEffect`) on Android 12+ (API 31+), with radial gradient softness fallback on API 24–30:
-  - Top-Left Cobalt: `#5386FF` (dark) / `#93C5FD` (light)
-  - Mid-Right Orchid: `#9F7AEA` (dark) / `#D8B4FE` (light)
-  - Bottom-Left Teal: `#2DD4BF` (dark) / `#99F6E4` (light)
+> **Design System:** Pocket Instrument — Industrial Hardware (Braun / Teenage Engineering inspired)  
+> **Platform:** Android (Kotlin + Jetpack Compose + Material 3)  
+> **Zero Glass Policy:** No frosted glass, no translucent blur panels, no ambient chromatic glow orbs, no generic blue pill defaults.
 
 ---
 
-## 2. Typography (`ui/theme/Type.kt`, `res/font/`)
-Bundled locally via `res/font/` (zero runtime font download failures):
-- **Display / App Title:** `Space Grotesk` Bold (`25–28.sp`, tight tracking `-0.65sp` to `-0.8sp`)
-- **UI Body & Labels:** `Plus Jakarta Sans` Regular / Medium / SemiBold (`12–16.sp`)
-- **Hashes & Checksums:** `JetBrains Mono` (`11.5.sp`)
-- **Tabular Figures:** `fontFeatureSettings = "tnum"` enforced on all versions, byte sizes, download percentages, filter counts, timestamps, and update badges.
+## 1. Visual Philosophy & Material Language
+Haho Store is designed like a precision physical pocket instrument—anodized aluminum faceplates, warm matte ceramic surfaces, recessed LCD readout slots, machined seams, numbered catalog index rails (`01`–`15`), micro-perforated chassis grille backgrounds, and physical keycaps with real vertical press travel and haptic clicks.
 
 ---
 
-## 3. Shape & Spacing System (8dp Grid)
-- **App Cards & Dialogs:** `28.dp` squircle (`RoundedCornerShape(28.dp)`)
-- **Bottom Sheets:** `32.dp` top corners (`topStart = 32.dp, topEnd = 32.dp`) with luminous horizontal top specular rim
-- **Sub-Cards (Changelog, SHA-256, Desktop Links, Settings Groups):** `22.dp` squircle
-- **App Icon Badges:** `52.dp` (`16.dp` radius) on cards, `64.dp` (`18.dp` radius) in detail sheet
-- **Controls (Search Bar, Filter Chips, CTA Pills, Floating Nav Pill):** Full capsule (`RoundedCornerShape(percent = 50)`)
-- **Touch Targets:** Minimum `48.dp` interactive height/size on all buttons, nav items, icon actions, and clear buttons.
+## 2. Color Tokens (WCAG AA ≥ 4.5:1 Verified)
+
+### Dark Mode — Anodized Graphite Chassis (Default)
+| Token | Hex | Role |
+| :--- | :--- | :--- |
+| `background` | `#111214` | Bead-blasted graphite chassis bed + micro-perforated dot grille |
+| `cardSurface` | `#191B1E` | Machined module faceplate |
+| `elevatedSurface` | `#22252A` | Beveled control deck / secondary keycap |
+| `recessedWell` | `#0B0C0E` | Sunken LCD search slot, SHA-256 readout, rocker track |
+| `cardBorder` | `#2E323A` | 1.25dp machined seam |
+| `strongBorder` | `#474C57` | High-emphasis rim & active switch border |
+| `textPrimary` | `#F4F1EA` | Warm alabaster silkscreen print (15.8:1) |
+| `textSecondary` | `#B5B2AA` | Warm titanium legend (7.6:1) |
+| `textMuted` | `#8C8A83` | Etched technical metadata (4.7:1) |
+| `accent` | `#FF521B` | International Safety Orange primary keycap (`onAccent: #0E0F11`) |
+| `highContrastButton` | `#F4F1EA` | High-contrast Alabaster UPDATE keycap (`on: #111214`) |
+| `success` | `#2ED47A` | Phosphor Signal Green LED (`container: #10281C`) |
+| `newBadge` | `#38BDF8` | Signal Cyan NEW stamp (`container: #102634`) |
+| `betaAmber` | `#F5B82E` | Caution Ochre DEMO / BETA stamp (`container: #2E240E`) |
+| `danger` | `#FF4D5A` | Emergency Stop Vermilion (`container: #331418`) |
+
+### Light Mode — Braun Ceramic / Warm Bone Chassis
+| Token | Hex | Role |
+| :--- | :--- | :--- |
+| `background` | `#E7E4DB` | Warm matte stone chassis bed + micro-perforated dot grille |
+| `cardSurface` | `#F5F3EC` | Alabaster module faceplate |
+| `elevatedSurface` | `#DDD9CE` | Milled control deck / secondary keycap |
+| `recessedWell` | `#D2CEC2` | Sunken LCD slot / rocker track |
+| `cardBorder` | `#C2BEB2` | 1.25dp machined seam |
+| `strongBorder` | `#16171A` | Stark carbon outline |
+| `textPrimary` | `#141517` | Matte silkscreen carbon ink (16.5:1) |
+| `textSecondary` | `#46453F` | Graphite legend (8.2:1) |
+| `textMuted` | `#5D5B54` | Stamped serial text (5.6:1) |
+| `accent` | `#E04300` | Safety Orange primary keycap (`onAccent: #FFFFFF`) |
+| `highContrastButton` | `#141517` | Solid Carbon UPDATE keycap (`on: #F5F3EC`) |
 
 ---
 
-## 4. Motion & Tactile Feedback (`ui/components/LiquidGlass.kt`)
-- **Spring Press-Swell:** `spring(dampingRatio = 0.65f, stiffness = 420f)` scaling pressed targets to `0.96f` (cards `0.985f`).
-- **Floating Nav Optical Lens:** `animateDpAsState` sliding capsule with `expressiveSpring()`.
-- **Reduced Motion:** `rememberReducedMotion()` checks Android `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` and snaps transitions to `0ms` / `snap()`.
-- **Haptics (`rememberHahoHaptics`):**
-  - `tap()` on CTA buttons, copy actions, and share sheet trigger
-  - `selection()` on tab switches, filter chips, segmented selectors, and switches
-  - `success()` (`CONFIRM` on API 30+) on completed app installs/updates
+## 3. Typography & Spacing Grid
+- **Display & App Titles:** `Bricolage Grotesque` (Bold, tight tracking `-0.9sp` to `-0.25sp`)
+- **UI Body & Descriptions:** `IBM Plex Sans` (Normal / SemiBold, comfortable `1.45`–`1.5` leading)
+- **Technical Specs, Indices, Versions, Sizes, Hashes, Keycap Labels:** `JetBrains Mono` with `fontFeatureSettings = "tnum"` (tabular figures everywhere)
+- **Spacing Scale:** Strict 8dp grid (`4, 8, 12, 16, 24, 32dp`).
+- **Corner Radii:** Crisp architectural radii — `4dp` badges, `8dp` keycaps, `10dp` cartridges/wells, `12dp` module cards, `16dp` bottom sheet drawers.
 
 ---
 
-## 5. Responsive Breakpoints & Component Map
-- **Compact (`< 600.dp`, Phone — verified 390dp-safe):**
-  - 1-column vertical grid, bottom clearance `116.dp`, centered `284.dp` Floating Liquid Glass Bottom Nav Pill above `navigationBarsPadding()`.
-- **Medium / Expanded (`>= 600.dp`, Tablet / Foldable):**
-  - Left `NavigationRail` + 2-column `LazyVerticalGrid` (`widthIn(max = 1040.dp)`), full-span headers/banners via `GridItemSpan(maxLineSpan)`.
-- **Core Modules:**
-  - `ui/components/LiquidGlass.kt` — `Modifier.liquidGlass`, `LiquidGlassCanvasBackground`, `springClickable`, `HahoHaptics`, `rememberReducedMotion`
-  - `ui/components/AppStoreCard.kt` — Two-zone modular card, `InlineInstallErrorBanner`, `AppStoreCardSkeleton`, `VersionPill`, `NewReleasePill`, `BetaPill`
-  - `ui/components/AppActionButton.kt` — Stateful CTA pill (Install / Update / Open / Links / Queued / Cancelable Download Ring / Verifying / Installing / Retry)
-  - `ui/sheets/AppDetailBottomSheet.kt` — ShareSheet button, Silent-Update badge, Verified SHA-256 copy card, screenshots carousel, changelog, desktop links, Uninstall
-  - `ui/sheets/SettingsBottomSheet.kt` — Check now, background frequency (WorkManager), Wi-Fi only, silent update status, Unknown Apps onboarding, Theme switcher, Demo Mode
+## 4. Signature Hardware Components
+1. **PocketChassisBackground:** Matte anodized/ceramic bed with a `20dp` pitch micro-perforated dot-matrix grille and subtle margin registration lines.
+2. **PocketInstrumentTopDeck:** Solid Safety-Orange `H` emblem block, tight-tracked title, monospace live module telemetry (`HAHO STUDIO · 15 APPS`), optional `DEMO` caution stamp with LED pip, and beveled Settings keycap.
+3. **PocketConsoleBottomDock (Phone < 600dp) / HahoNavigationRail (Tablet ≥ 600dp):** Grounded hardware control dock housing recessed numbered deck keys (`01 STORE`, `02 UPDATES`) with Safety-Orange active LED bars and live counter badge.
+4. **AppStoreCard:** Numbered hardware faceplate (`01`..`15`), category code + status LED pip, `50dp` cartridge icon with top-right accent LED, bold title + monospace version/NEW/BETA stamps, physical `TactileKeycap` CTA, tagline, machined hairline divider, uppercase platform stamps, and tabular file size.
+5. **TactileKeycap & SegmentedLedProgressBar:** 3D bottom-lip keycaps that physically depress downward (`+2.5–3dp` Y travel) with snappy spring physics and haptic click. During APK download, switches into a recessed LCD bay with a live segmented LED bar gauge, tabular `%`, and tactile square Stop switch.
+6. **Adaptive App Icon:** Dual matte-charcoal hardware sliders forming an `H` with ivory crossbar and LED notch on solid `#FF4A00` International Safety Orange.
+
+---
+
+## 5. Motion, Accessibility & Responsive Rules
+- **Touch Targets:** Minimum `48dp × 48dp` across all interactive controls.
+- **Reduced Motion:** Respects Android `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` (`snap()` fallback).
+- **Responsive Reflow:** 1-column list on `< 600dp` phones; 2-column grid + side `NavigationRail` on `>= 600dp` foldables/tablets (`widthIn(max = 1040.dp)`).
+- **Functional Guarantees Preserved:** Real OkHttp streaming APK downloader, SHA-256 verifier, Android `PackageInstaller` silent updates (API 31+) & dynamic `context.packageName` self-update, WorkManager notifications, Demo Mode toggle, ShareSheet, Pull-to-Refresh, and all `Modifier.testTag(...)` hooks.
