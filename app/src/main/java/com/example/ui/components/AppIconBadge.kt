@@ -4,9 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -31,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,22 +40,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.example.data.model.AppEntry
-import com.example.ui.theme.BricolageGrotesqueFontFamily
 import com.example.ui.theme.HahoTheme
+import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.theme.parseAccentHex
 
 /**
- * Pocket Instrument Cartridge Icon — matte anodized housing with crisp machined border
- * and flat high-contrast geometric glyph + accent registration dot.
+ * Clean Apple App Store squircle icon with subtle hairline contour
+ * and crisp white glyph over a refined tone-on-tone gradient.
  */
 @Composable
 fun AppIconBadge(
     app: AppEntry,
     modifier: Modifier = Modifier,
-    size: Dp = 52.dp,
-    cornerRadius: Dp = 10.dp
+    size: Dp = 56.dp,
+    cornerRadius: Dp = 14.dp
 ) {
-    val colors = HahoTheme.colors
+    val isDark = HahoTheme.colors.isDark
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val accent = remember(app.accentHex) { parseAccentHex(app.accentHex) }
 
@@ -64,10 +63,9 @@ fun AppIconBadge(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(if (colors.isDark) Color(0xFF101215) else Color(0xFF1C1E22))
             .border(
-                width = 1.25.dp,
-                color = if (colors.isDark) colors.strongBorder else Color(0xFF141517),
+                width = 0.5.dp,
+                color = if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f),
                 shape = shape
             ),
         contentAlignment = Alignment.Center
@@ -79,69 +77,57 @@ fun AppIconBadge(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
                 loading = {
-                    HardwareCartridgeFallback(app = app, accent = accent, size = size)
+                    CleanGlyphIcon(app = app, accent = accent, size = size)
                 },
                 error = {
-                    HardwareCartridgeFallback(app = app, accent = accent, size = size)
+                    CleanGlyphIcon(app = app, accent = accent, size = size)
                 }
             )
         } else {
-            HardwareCartridgeFallback(app = app, accent = accent, size = size)
+            CleanGlyphIcon(app = app, accent = accent, size = size)
         }
     }
 }
 
 @Composable
-private fun HardwareCartridgeFallback(
+private fun CleanGlyphIcon(
     app: AppEntry,
     accent: Color,
     size: Dp
 ) {
-    val bodyColor = lerp(accent, Color(0xFF14161A), 0.78f)
-    val glyphTint = lerp(accent, Color(0xFFF5F3EC), 0.52f)
+    val topTone = lerp(accent, Color.White, 0.12f)
+    val bottomTone = lerp(accent, Color.Black, 0.18f)
     val glyph = iconForAppId(app.id)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(bodyColor)
+            .background(
+                Brush.verticalGradient(listOf(topTone, bottomTone))
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        // Signature miniature accent LED indicator at top-right corner of the cartridge
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(5.dp)
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(accent)
-        )
-
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (glyph != null) {
-                Icon(
-                    imageVector = glyph,
-                    contentDescription = "${app.name} icon",
-                    tint = glyphTint,
-                    modifier = Modifier.size(size * 0.48f)
-                )
-            } else {
-                val monogram = app.name
-                    .split(" ")
-                    .filter { it.isNotBlank() }
-                    .take(2)
-                    .joinToString("") { it.first().uppercase() }
-                    .ifEmpty { "H" }
-                Text(
-                    text = monogram,
-                    color = glyphTint,
-                    fontFamily = BricolageGrotesqueFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = (size.value * 0.34f).sp
-                )
-            }
+        if (glyph != null) {
+            Icon(
+                imageVector = glyph,
+                contentDescription = "${app.name} icon",
+                tint = Color.White,
+                modifier = Modifier.size(size * 0.50f)
+            )
+        } else {
+            val monogram = app.name
+                .split(" ")
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString("") { it.first().uppercase() }
+                .ifEmpty { "H" }
+            Text(
+                text = monogram,
+                color = Color.White,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.34f).sp
+            )
         }
     }
 }

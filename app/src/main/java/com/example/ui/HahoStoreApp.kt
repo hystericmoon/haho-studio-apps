@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,10 +16,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
@@ -52,7 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -67,21 +67,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.StoreFilter
 import com.example.data.model.StoreTab
-import com.example.ui.components.HardwareLedDot
-import com.example.ui.components.PocketChassisBackground
-import com.example.ui.components.TactileKeycap
+import com.example.ui.components.CleanCanvasBackground
 import com.example.ui.components.UnknownAppsPermissionDialog
-import com.example.ui.components.recessedWell
+import com.example.ui.components.appleClickable
 import com.example.ui.components.rememberHahoHaptics
 import com.example.ui.components.rememberReducedMotion
-import com.example.ui.components.tactilePress
 import com.example.ui.screens.StoreScreen
 import com.example.ui.screens.UpdatesScreen
 import com.example.ui.sheets.AppDetailBottomSheet
 import com.example.ui.sheets.SettingsBottomSheet
-import com.example.ui.theme.BricolageGrotesqueFontFamily
 import com.example.ui.theme.HahoTheme
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,8 +116,7 @@ fun HahoStoreApp(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
-        // Full-bleed matte Pocket Instrument chassis with micro-perforated dot grille
-        PocketChassisBackground(isDark = colors.isDark)
+        CleanCanvasBackground()
 
         Row(modifier = Modifier.fillMaxSize()) {
             if (useNavRail) {
@@ -138,7 +132,7 @@ fun HahoStoreApp(
                 )
                 VerticalDivider(
                     color = colors.cardBorder,
-                    thickness = 1.25.dp,
+                    thickness = 0.5.dp,
                     modifier = Modifier.fillMaxHeight()
                 )
             }
@@ -150,15 +144,19 @@ fun HahoStoreApp(
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-                    PocketInstrumentTopDeck(
+                    AppleMinimalTopBar(
+                        title = if (uiState.selectedTab == StoreTab.STORE) {
+                            stringResource(R.string.app_name)
+                        } else {
+                            stringResource(R.string.tab_updates)
+                        },
                         demoModeActive = uiState.effectiveDemoMode,
-                        totalModules = uiState.allItems.count { !it.entry.isSelf },
                         onOpenSettings = viewModel::onOpenSettings
                     )
                 },
                 bottomBar = {
                     if (!useNavRail) {
-                        PocketConsoleBottomDock(
+                        AppleTabBar(
                             selectedTab = uiState.selectedTab,
                             updatesCount = uiState.totalUpdatesCount,
                             onSelectTab = { tab ->
@@ -177,18 +175,17 @@ fun HahoStoreApp(
                     ) { data ->
                         Snackbar(
                             snackbarData = data,
-                            containerColor = colors.highContrastButton,
-                            contentColor = colors.onHighContrastButton,
-                            shape = RoundedCornerShape(10.dp)
+                            containerColor = if (colors.isDark) colors.elevatedSurface else colors.textPrimary,
+                            contentColor = if (colors.isDark) colors.textPrimary else Color.White,
+                            shape = RoundedCornerShape(14.dp)
                         )
                     }
                 }
             ) { innerPadding ->
-                val bottomClearance = 24.dp
                 val reducedMotion = rememberReducedMotion()
                 Crossfade(
                     targetState = uiState.selectedTab,
-                    animationSpec = tween(durationMillis = if (reducedMotion) 0 else 150),
+                    animationSpec = tween(durationMillis = if (reducedMotion) 0 else 180),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -208,7 +205,7 @@ fun HahoStoreApp(
                             onOpenApp = viewModel::onOpenApp,
                             onCancelInstall = viewModel::onCancelInstall,
                             onRefresh = viewModel::onCheckForUpdatesNow,
-                            bottomNavClearance = bottomClearance
+                            bottomNavClearance = 24.dp
                         )
 
                         StoreTab.UPDATES -> UpdatesScreen(
@@ -219,7 +216,7 @@ fun HahoStoreApp(
                             onOpenApp = viewModel::onOpenApp,
                             onCancelInstall = viewModel::onCancelInstall,
                             onCheckNow = viewModel::onCheckForUpdatesNow,
-                            bottomNavClearance = bottomClearance
+                            bottomNavClearance = 24.dp
                         )
                     }
                 }
@@ -264,148 +261,89 @@ fun HahoStoreApp(
 }
 
 /**
- * Machined Pocket Instrument Top Deck:
- * Safety-Orange H emblem keycap + tight Bricolage Grotesque title + telemetry / DEMO badge
- * + beveled physical Settings keycap, framed by a razor 1.25dp bottom hardware seam.
+ * Clean Apple-style large title header with generous breathing room
+ * and a minimalist circular settings action button.
  */
 @Composable
-private fun PocketInstrumentTopDeck(
+private fun AppleMinimalTopBar(
+    title: String,
     demoModeActive: Boolean,
-    totalModules: Int,
     onOpenSettings: () -> Unit
 ) {
     val colors = HahoTheme.colors
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.cardSurface)
+            .background(colors.background)
             .statusBarsPadding()
+            .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Signature Safety-Orange Hardware Emblem Block
+            Text(
+                text = title,
+                style = MaterialTheme.typography.displaySmall,
+                color = colors.textPrimary
+            )
+            if (demoModeActive) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.accent)
-                        .border(
-                            width = 1.25.dp,
-                            color = lerp(colors.accent, Color.Black, 0.28f),
-                            shape = RoundedCornerShape(8.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(colors.betaAmberContainer)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "H",
-                        fontFamily = BricolageGrotesqueFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = colors.onAccent
+                        text = "Demo",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.betaAmber
                     )
                 }
-
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = colors.textPrimary
-                        )
-                        if (demoModeActive) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(colors.betaAmberContainer)
-                                    .border(1.dp, colors.betaAmber, RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                HardwareLedDot(color = colors.betaAmber, size = 5.dp)
-                                Text(
-                                    text = "DEMO",
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp,
-                                    color = colors.betaAmber
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        HardwareLedDot(
-                            color = if (demoModeActive) colors.betaAmber else colors.success,
-                            size = 5.5.dp
-                        )
-                        Text(
-                            text = if (totalModules > 0) {
-                                "HAHO STUDIO · ${totalModules.toString().padStart(2, '0')} APPS"
-                            } else {
-                                "HAHO STUDIO · DIRECT APK"
-                            },
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.6.sp,
-                            color = colors.textMuted
-                        )
-                    }
-                }
             }
+        }
 
-            // Physical Beveled Settings Keycap
-            TactileKeycap(
-                onClick = onOpenSettings,
-                containerColor = colors.elevatedSurface,
-                borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.85f else 0.45f),
-                lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
-                cornerRadius = 9.dp,
-                lipDepth = 2.5.dp,
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .appleClickable(
+                    pressedScale = 0.92f,
+                    role = Role.Button,
+                    onClick = onOpenSettings
+                )
+                .testTag("settings_button"),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .testTag("settings_button")
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(colors.cardSurface),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
                     contentDescription = stringResource(R.string.cd_settings),
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(21.dp)
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-
-        HorizontalDivider(
-            color = colors.cardBorder,
-            thickness = 1.25.dp
-        )
     }
 }
 
 /**
- * Grounded Hardware Console Bottom Dock (zero floating glass):
- * Full-width matte deck with a recessed rocker-switch bay housing two numbered tactile keys:
- * [01 · STORE] and [02 · UPDATES] with Safety-Orange active LED bar and live counter.
+ * Classic clean Apple Tab Bar with 0.5dp top hairline, crisp icon + label,
+ * and System Blue active highlight.
  */
 @Composable
-private fun PocketConsoleBottomDock(
+private fun AppleTabBar(
     selectedTab: StoreTab,
     updatesCount: Int,
     onSelectTab: (StoreTab) -> Unit
@@ -421,153 +359,114 @@ private fun PocketConsoleBottomDock(
     ) {
         HorizontalDivider(
             color = colors.cardBorder,
-            thickness = 1.25.dp
+            thickness = 0.5.dp
         )
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-                .recessedWell(
-                    cornerRadius = 11.dp,
-                    fillColor = colors.recessedWell,
-                    borderColor = colors.cardBorder
-                )
-                .padding(4.dp)
+                .height(60.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ConsoleDeckKey(
-                    indexCode = "01",
-                    label = stringResource(R.string.tab_store).uppercase(),
-                    icon = if (selectedTab == StoreTab.STORE) {
-                        Icons.Rounded.Storefront
-                    } else {
-                        Icons.Outlined.Storefront
-                    },
-                    selected = selectedTab == StoreTab.STORE,
-                    badgeCount = 0,
-                    onClick = { onSelectTab(StoreTab.STORE) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("nav_tab_store")
-                )
+            AppleTabItem(
+                label = stringResource(R.string.tab_store),
+                icon = if (selectedTab == StoreTab.STORE) {
+                    Icons.Rounded.Storefront
+                } else {
+                    Icons.Outlined.Storefront
+                },
+                selected = selectedTab == StoreTab.STORE,
+                badgeCount = 0,
+                onClick = { onSelectTab(StoreTab.STORE) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("nav_tab_store")
+            )
 
-                ConsoleDeckKey(
-                    indexCode = "02",
-                    label = stringResource(R.string.tab_updates).uppercase(),
-                    icon = if (selectedTab == StoreTab.UPDATES) {
-                        Icons.Rounded.SystemUpdate
-                    } else {
-                        Icons.Outlined.SystemUpdate
-                    },
-                    selected = selectedTab == StoreTab.UPDATES,
-                    badgeCount = updatesCount,
-                    onClick = { onSelectTab(StoreTab.UPDATES) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("nav_tab_updates")
-                )
-            }
+            AppleTabItem(
+                label = stringResource(R.string.tab_updates),
+                icon = if (selectedTab == StoreTab.UPDATES) {
+                    Icons.Rounded.SystemUpdate
+                } else {
+                    Icons.Outlined.SystemUpdate
+                },
+                selected = selectedTab == StoreTab.UPDATES,
+                badgeCount = updatesCount,
+                onClick = { onSelectTab(StoreTab.UPDATES) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("nav_tab_updates")
+            )
         }
     }
 }
 
 @Composable
-private fun ConsoleDeckKey(
-    indexCode: String,
+private fun AppleTabItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     selected: Boolean,
     badgeCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = HahoTheme.colors
-    val shape = RoundedCornerShape(8.dp)
-    val bg = if (selected) colors.cardSurface else Color.Transparent
-    val border = if (selected) colors.strongBorder else Color.Transparent
+    val tint = if (selected) colors.accent else colors.textMuted
 
     Box(
         modifier = modifier
-            .height(48.dp)
-            .clip(shape)
-            .background(bg)
-            .border(width = if (selected) 1.25.dp else 0.dp, color = border, shape = shape)
+            .fillMaxHeight()
             .semantics { this.selected = selected }
-            .tactilePress(
-                travelDp = 1.5.dp,
+            .appleClickable(
+                pressedScale = 0.94f,
                 role = Role.Tab,
                 hapticOnClick = false,
                 onClick = onClick
-            )
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(
-                text = indexCode,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                color = if (selected) colors.accent else colors.textMuted
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = if (selected) colors.textPrimary else colors.textSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = label,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 11.5.sp,
-                letterSpacing = 0.5.sp,
-                color = if (selected) colors.textPrimary else colors.textSecondary,
-                maxLines = 1
-            )
-            if (badgeCount > 0) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(colors.accent)
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                        .testTag("updates_badge"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = badgeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall.tabular().copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        ),
-                        color = colors.onAccent
-                    )
+            Box(contentAlignment = Alignment.TopEnd) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(23.dp)
+                )
+                if (badgeCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = 9.dp, y = (-4).dp)
+                            .clip(CircleShape)
+                            .background(colors.danger)
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .testTag("updates_badge"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = badgeCount.toString(),
+                            style = MaterialTheme.typography.labelSmall.tabular().copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            color = Color.White
+                        )
+                    }
                 }
             }
-        }
 
-        // Signature bottom Safety-Orange LED indicator strip on active deck key
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 2.dp)
-                    .width(28.dp)
-                    .height(2.5.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(colors.accent)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 11.sp
+                ),
+                color = tint,
+                maxLines = 1
             )
         }
     }
@@ -601,18 +500,11 @@ private fun HahoNavigationRail(
                     contentDescription = stringResource(R.string.tab_store)
                 )
             },
-            label = {
-                Text(
-                    text = stringResource(R.string.tab_store).uppercase(),
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            },
+            label = { Text(stringResource(R.string.tab_store)) },
             colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = colors.onAccent,
+                selectedIconColor = colors.accent,
                 selectedTextColor = colors.accent,
-                indicatorColor = colors.accent,
+                indicatorColor = colors.accentContainer,
                 unselectedIconColor = colors.textMuted,
                 unselectedTextColor = colors.textMuted
             ),
@@ -627,8 +519,8 @@ private fun HahoNavigationRail(
                     badge = {
                         if (updatesCount > 0) {
                             Badge(
-                                containerColor = colors.accent,
-                                contentColor = colors.onAccent
+                                containerColor = colors.danger,
+                                contentColor = Color.White
                             ) {
                                 Text(
                                     text = updatesCount.toString(),
@@ -650,18 +542,11 @@ private fun HahoNavigationRail(
                     )
                 }
             },
-            label = {
-                Text(
-                    text = stringResource(R.string.tab_updates).uppercase(),
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            },
+            label = { Text(stringResource(R.string.tab_updates)) },
             colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = colors.onAccent,
+                selectedIconColor = colors.accent,
                 selectedTextColor = colors.accent,
-                indicatorColor = colors.accent,
+                indicatorColor = colors.accentContainer,
                 unselectedIconColor = colors.textMuted,
                 unselectedTextColor = colors.textMuted
             ),

@@ -8,7 +8,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Science
@@ -46,8 +44,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,14 +62,11 @@ import com.example.data.model.CatalogFormatters
 import com.example.data.model.CheckFrequency
 import com.example.data.model.ThemeMode
 import com.example.ui.StoreUiState
-import com.example.ui.components.HardwareSheetGrip
-import com.example.ui.components.TactileKeycap
-import com.example.ui.components.hardwareModule
-import com.example.ui.components.recessedWell
+import com.example.ui.components.AppleSheetHandle
+import com.example.ui.components.appleCard
+import com.example.ui.components.appleClickable
 import com.example.ui.components.rememberHahoHaptics
-import com.example.ui.components.tactilePress
 import com.example.ui.theme.HahoTheme
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,7 +84,7 @@ fun SettingsBottomSheet(
     val colors = HahoTheme.colors
     val context = LocalContext.current
     val haptics = rememberHahoHaptics()
-    val sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -128,10 +123,8 @@ fun SettingsBottomSheet(
         shape = sheetShape,
         containerColor = colors.background,
         contentColor = colors.textPrimary,
-        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.45f),
-        dragHandle = {
-            HardwareSheetGrip(accentColor = colors.accent)
-        },
+        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.36f),
+        dragHandle = { AppleSheetHandle() },
         modifier = Modifier.testTag("settings_sheet")
     ) {
         Column(
@@ -139,42 +132,36 @@ fun SettingsBottomSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "SYSTEM CONFIGURATION",
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.sp,
-                    color = colors.accent
-                )
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.textPrimary
-                )
-            }
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.textPrimary,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
 
-            // 01. CATALOG SYNC
-            SettingsModulePlate(sectionCode = "01 · CATALOG SYNC") {
+            // 1. Check for updates now + Last checked
+            AppleSettingsSection {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    TactileKeycap(
-                        onClick = onCheckNow,
-                        enabled = !uiState.isRefreshing,
-                        containerColor = colors.accent,
-                        borderColor = lerp(colors.accent, Color.Black, 0.25f),
-                        lipColor = lerp(colors.accent, Color.Black, 0.45f),
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
-                            .testTag("settings_check_now_button")
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(colors.accent)
+                            .appleClickable(
+                                enabled = !uiState.isRefreshing,
+                                role = Role.Button,
+                                onClick = onCheckNow
+                            )
+                            .testTag("settings_check_now_button"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -182,7 +169,7 @@ fun SettingsBottomSheet(
                         ) {
                             if (uiState.isRefreshing) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
                                     color = colors.onAccent
                                 )
@@ -191,20 +178,17 @@ fun SettingsBottomSheet(
                                     imageVector = Icons.Rounded.Refresh,
                                     contentDescription = null,
                                     tint = colors.onAccent,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (uiState.isRefreshing) {
-                                    stringResource(R.string.cta_checking).uppercase()
+                                    stringResource(R.string.cta_checking)
                                 } else {
-                                    stringResource(R.string.settings_check_updates).uppercase()
+                                    stringResource(R.string.settings_check_updates)
                                 },
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                letterSpacing = 0.6.sp,
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
                                 color = colors.onAccent
                             )
                         }
@@ -218,8 +202,8 @@ fun SettingsBottomSheet(
                     } ?: stringResource(R.string.settings_last_checked_never)
 
                     Text(
-                        text = lastCheckedLabel.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        text = lastCheckedLabel,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
                         color = colors.textMuted,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center
@@ -227,15 +211,15 @@ fun SettingsBottomSheet(
                 }
             }
 
-            // 02. BACKGROUND CHECKS + WI-FI ONLY
-            SettingsModulePlate(sectionCode = "02 · SCHEDULER") {
+            // 2. Updates Section (Background check frequency + Wi-Fi only)
+            AppleSettingsSection(header = "UPDATES") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.settings_frequency_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary
                     )
-                    HardwareRockerSelectorRow(
+                    AppleSegmentedControl(
                         options = CheckFrequency.entries.map { it to it.label },
                         selected = uiState.settings.checkFrequency,
                         onSelect = ::handleFrequencySelection,
@@ -245,8 +229,8 @@ fun SettingsBottomSheet(
 
                 HorizontalDivider(
                     color = colors.cardBorder,
-                    thickness = 1.dp,
-                    modifier = Modifier.padding(vertical = 12.dp)
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(vertical = 14.dp)
                 )
 
                 Row(
@@ -257,7 +241,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.Wifi,
                         contentDescription = null,
                         tint = colors.accent,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -280,19 +264,19 @@ fun SettingsBottomSheet(
                             onWifiOnlyChange(it)
                         },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.onAccent,
-                            checkedTrackColor = colors.accent,
-                            uncheckedThumbColor = colors.textSecondary,
-                            uncheckedTrackColor = colors.recessedWell,
-                            uncheckedBorderColor = colors.cardBorder
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = colors.success,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = colors.strongBorder,
+                            uncheckedBorderColor = Color.Transparent
                         ),
                         modifier = Modifier.testTag("settings_wifi_only_switch")
                     )
                 }
             }
 
-            // 03. SYSTEM CAPABILITIES
-            SettingsModulePlate(sectionCode = "03 · INSTALL ENGINE") {
+            // 3. System Install Capabilities
+            AppleSettingsSection(header = "INSTALLS") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -301,7 +285,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = if (uiState.supportsSilentUpdates) colors.success else colors.textMuted,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -334,8 +318,8 @@ fun SettingsBottomSheet(
 
                 HorizontalDivider(
                     color = colors.cardBorder,
-                    thickness = 1.dp,
-                    modifier = Modifier.padding(vertical = 12.dp)
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(vertical = 14.dp)
                 )
 
                 Row(
@@ -346,7 +330,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.Security,
                         contentDescription = null,
                         tint = if (uiState.canInstallUnknownApps) colors.success else colors.betaAmber,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -366,49 +350,28 @@ fun SettingsBottomSheet(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    TactileKeycap(
-                        onClick = ::openUnknownSourcesSettings,
-                        containerColor = colors.elevatedSurface,
-                        borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.5f),
-                        lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
-                        cornerRadius = 7.dp,
-                        lipDepth = 2.dp,
+                    Box(
                         modifier = Modifier
-                            .height(38.dp)
-                            .testTag("settings_unknown_apps_button")
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(colors.elevatedSurface)
+                            .appleClickable(role = Role.Button, onClick = ::openUnknownSourcesSettings)
+                            .padding(horizontal = 14.dp)
+                            .testTag("settings_unknown_apps_button"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(R.string.settings_unknown_action).uppercase(),
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp,
-                            color = colors.textPrimary,
-                            modifier = Modifier.padding(horizontal = 14.dp)
+                            text = stringResource(R.string.settings_unknown_action),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.accent
                         )
                     }
                 }
             }
 
-            // 04. CHASSIS THEME
-            SettingsModulePlate(sectionCode = "04 · CHASSIS FINISH") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DarkMode,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_appearance),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                HardwareRockerSelectorRow(
+            // 4. Appearance (System / Dark / Light)
+            AppleSettingsSection(header = "APPEARANCE") {
+                AppleSegmentedControl(
                     options = ThemeMode.entries.map { it to it.label },
                     selected = uiState.settings.themeMode,
                     onSelect = onThemeModeChange,
@@ -416,8 +379,8 @@ fun SettingsBottomSheet(
                 )
             }
 
-            // 05. DEMO MODE
-            SettingsModulePlate(sectionCode = "05 · SIMULATION") {
+            // 5. Demo Mode
+            AppleSettingsSection(header = "TESTING") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -426,7 +389,7 @@ fun SettingsBottomSheet(
                         imageVector = Icons.Rounded.Science,
                         contentDescription = null,
                         tint = colors.betaAmber,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -449,11 +412,11 @@ fun SettingsBottomSheet(
                             onDemoModeChange(it)
                         },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.onAccent,
-                            checkedTrackColor = colors.accent,
-                            uncheckedThumbColor = colors.textSecondary,
-                            uncheckedTrackColor = colors.recessedWell,
-                            uncheckedBorderColor = colors.cardBorder
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = colors.success,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = colors.strongBorder,
+                            uncheckedBorderColor = Color.Transparent
                         ),
                         modifier = Modifier.testTag("settings_demo_mode_switch")
                     )
@@ -465,55 +428,51 @@ fun SettingsBottomSheet(
                     R.string.settings_version_footer,
                     BuildConfig.VERSION_NAME,
                     BuildConfig.VERSION_CODE
-                ).uppercase(),
+                ),
                 style = MaterialTheme.typography.labelSmall.tabular(),
                 color = colors.textMuted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp)
+                    .padding(top = 2.dp)
             )
         }
     }
 }
 
 @Composable
-private fun SettingsModulePlate(
-    sectionCode: String,
+private fun AppleSettingsSection(
+    header: String? = null,
     content: @Composable () -> Unit
 ) {
     val colors = HahoTheme.colors
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .hardwareModule(
-                cornerRadius = 12.dp,
-                surfaceColor = colors.cardSurface,
-                borderColor = colors.cardBorder,
-                lipDepth = 2.dp
-            )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
+        if (header != null) {
+            Text(
+                text = header,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    letterSpacing = 0.6.sp
+                ),
+                color = colors.textMuted,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .appleCard(cornerRadius = 16.dp, elevation = 0.dp)
+                .padding(16.dp)
         ) {
-            Text(
-                text = sectionCode,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.8.sp,
-                color = colors.textMuted
-            )
-            Spacer(modifier = Modifier.height(10.dp))
             content()
         }
     }
 }
 
 @Composable
-private fun <T> HardwareRockerSelectorRow(
+private fun <T> AppleSegmentedControl(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
@@ -521,32 +480,45 @@ private fun <T> HardwareRockerSelectorRow(
 ) {
     val colors = HahoTheme.colors
     val haptics = rememberHahoHaptics()
+    val trackShape = RoundedCornerShape(10.dp)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .recessedWell(cornerRadius = 9.dp)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .clip(trackShape)
+            .background(if (colors.isDark) colors.recessedWell else colors.elevatedSurface)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         options.forEachIndexed { idx, (value, label) ->
             val isSelected = value == selected
-            val itemShape = RoundedCornerShape(6.dp)
+            val thumbShape = RoundedCornerShape(8.dp)
+            val thumbBg = when {
+                !isSelected -> Color.Transparent
+                colors.isDark -> colors.elevatedSurface
+                else -> Color.White
+            }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(38.dp)
-                    .clip(itemShape)
-                    .background(if (isSelected) colors.highContrastButton else Color.Transparent)
+                    .height(36.dp)
                     .then(
-                        if (isSelected) {
-                            Modifier.border(1.dp, colors.highContrastButton, itemShape)
+                        if (isSelected && !colors.isDark) {
+                            Modifier.shadow(
+                                elevation = 2.dp,
+                                shape = thumbShape,
+                                ambientColor = Color.Black.copy(alpha = 0.10f),
+                                spotColor = Color.Black.copy(alpha = 0.10f)
+                            )
                         } else {
                             Modifier
                         }
                     )
-                    .tactilePress(
-                        travelDp = 1.dp,
+                    .clip(thumbShape)
+                    .background(thumbBg)
+                    .appleClickable(
+                        pressedScale = 0.96f,
                         role = Role.RadioButton,
                         hapticOnClick = false
                     ) {
@@ -559,11 +531,11 @@ private fun <T> HardwareRockerSelectorRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = label.uppercase(),
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.5.sp,
-                    color = if (isSelected) colors.onHighContrastButton else colors.textSecondary,
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.tabular().copy(
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    color = if (isSelected) colors.textPrimary else colors.textSecondary,
                     maxLines = 1
                 )
             }

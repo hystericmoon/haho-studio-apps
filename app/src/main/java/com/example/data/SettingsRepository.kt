@@ -20,7 +20,7 @@ private val Context.hahoSettingsDataStore: DataStore<Preferences> by preferences
 
 @Immutable
 data class UserSettings(
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val checkFrequency: CheckFrequency = CheckFrequency.EVERY_12H,
     val wifiOnly: Boolean = true,
     val demoModeOverride: Boolean? = null,
@@ -40,7 +40,7 @@ class SettingsRepository(private val context: Context) {
     val settingsFlow: Flow<UserSettings> = context.hahoSettingsDataStore.data.map { prefs ->
         val theme = prefs[Keys.THEME_MODE]?.let { name ->
             ThemeMode.entries.firstOrNull { it.name == name }
-        } ?: ThemeMode.DARK
+        } ?: ThemeMode.LIGHT
 
         val frequency = prefs[Keys.CHECK_FREQUENCY]?.let { name ->
             CheckFrequency.entries.firstOrNull { it.name == name }

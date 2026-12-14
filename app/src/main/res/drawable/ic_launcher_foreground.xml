@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/haho_pocket_icon_fg"
+        android:drawable="@drawable/haho_apple_icon_fg"
         android:gravity="center" />
 </layer-list>

@@ -1,75 +1,60 @@
-# DESIGN.md — Haho Store ("Pocket Instrument")
+# DESIGN.md — Haho Store (Apple Minimalist)
 
-> **Design System:** Pocket Instrument — Industrial Hardware (Braun / Teenage Engineering inspired)  
+> **Design System:** Clean Minimalist Apple App Store / iOS Grouped Aesthetic  
 > **Platform:** Android (Kotlin + Jetpack Compose + Material 3)  
-> **Zero Glass Policy:** No frosted glass, no translucent blur panels, no ambient chromatic glow orbs, no generic blue pill defaults.
+> **Core Principle:** Quiet whitespace, pure flat system surfaces, whisper-thin hairlines, crisp neo-grotesque typography, and unmistakable hierarchy—zero visual clutter.
 
 ---
 
-## 1. Visual Philosophy & Material Language
-Haho Store is designed like a precision physical pocket instrument—anodized aluminum faceplates, warm matte ceramic surfaces, recessed LCD readout slots, machined seams, numbered catalog index rails (`01`–`15`), micro-perforated chassis grille backgrounds, and physical keycaps with real vertical press travel and haptic clicks.
+## 1. Color Tokens (WCAG AA ≥ 4.5:1 Verified)
 
----
-
-## 2. Color Tokens (WCAG AA ≥ 4.5:1 Verified)
-
-### Dark Mode — Anodized Graphite Chassis (Default)
+### Light Mode — System Grouped Light (Default)
 | Token | Hex | Role |
 | :--- | :--- | :--- |
-| `background` | `#111214` | Bead-blasted graphite chassis bed + micro-perforated dot grille |
-| `cardSurface` | `#191B1E` | Machined module faceplate |
-| `elevatedSurface` | `#22252A` | Beveled control deck / secondary keycap |
-| `recessedWell` | `#0B0C0E` | Sunken LCD search slot, SHA-256 readout, rocker track |
-| `cardBorder` | `#2E323A` | 1.25dp machined seam |
-| `strongBorder` | `#474C57` | High-emphasis rim & active switch border |
-| `textPrimary` | `#F4F1EA` | Warm alabaster silkscreen print (15.8:1) |
-| `textSecondary` | `#B5B2AA` | Warm titanium legend (7.6:1) |
-| `textMuted` | `#8C8A83` | Etched technical metadata (4.7:1) |
-| `accent` | `#FF521B` | International Safety Orange primary keycap (`onAccent: #0E0F11`) |
-| `highContrastButton` | `#F4F1EA` | High-contrast Alabaster UPDATE keycap (`on: #111214`) |
-| `success` | `#2ED47A` | Phosphor Signal Green LED (`container: #10281C`) |
-| `newBadge` | `#38BDF8` | Signal Cyan NEW stamp (`container: #102634`) |
-| `betaAmber` | `#F5B82E` | Caution Ochre DEMO / BETA stamp (`container: #2E240E`) |
-| `danger` | `#FF4D5A` | Emergency Stop Vermilion (`container: #331418`) |
+| `background` | `#F2F2F7` | iOS system grouped canvas |
+| `cardSurface` | `#FFFFFF` | Pure crisp white app & inset grouped cards |
+| `elevatedSurface` | `#EEEEF3` | Secondary pill fill (`Open`, `Links`, `Copy`, segmented track) |
+| `recessedWell` | `#E5E5EA` | Search bar & subtle recessed well |
+| `cardBorder` | `#E5E5EA` | Whisper-thin `0.5dp` hairline divider |
+| `textPrimary` | `#1C1C1E` | Rich charcoal ink (>16:1 on white) |
+| `textSecondary` | `#5A5A60` | Taglines & descriptions (6.7:1 on white) |
+| `textMuted` | `#6E6E73` | Captions, platforms, file sizes (5.0:1 on white) |
+| `accent` | `#007AFF` | Apple System Blue primary actions & active tab |
+| `accentContainer` | `#EAF3FF` | Iconic soft-blue `Install` ("Get") pill (`on: #0062CC`) |
+| `success` | `#1F7A38` | Verified / Silent updates / iOS toggles (`tint: #E7F6EB`) |
+| `betaAmber` | `#A85500` | Demo / Beta pill (`tint: #FFF2E2`) |
+| `danger` | `#D70015` | Uninstall, Retry, Updates badge (`tint: #FFECEF`) |
 
-### Light Mode — Braun Ceramic / Warm Bone Chassis
+### Dark Mode — True OLED Dark
 | Token | Hex | Role |
 | :--- | :--- | :--- |
-| `background` | `#E7E4DB` | Warm matte stone chassis bed + micro-perforated dot grille |
-| `cardSurface` | `#F5F3EC` | Alabaster module faceplate |
-| `elevatedSurface` | `#DDD9CE` | Milled control deck / secondary keycap |
-| `recessedWell` | `#D2CEC2` | Sunken LCD slot / rocker track |
-| `cardBorder` | `#C2BEB2` | 1.25dp machined seam |
-| `strongBorder` | `#16171A` | Stark carbon outline |
-| `textPrimary` | `#141517` | Matte silkscreen carbon ink (16.5:1) |
-| `textSecondary` | `#46453F` | Graphite legend (8.2:1) |
-| `textMuted` | `#5D5B54` | Stamped serial text (5.6:1) |
-| `accent` | `#E04300` | Safety Orange primary keycap (`onAccent: #FFFFFF`) |
-| `highContrastButton` | `#141517` | Solid Carbon UPDATE keycap (`on: #F5F3EC`) |
+| `background` | `#000000` | True OLED black canvas |
+| `cardSurface` | `#1C1C1E` | Elevated graphite cards & tab bar |
+| `elevatedSurface` | `#2C2C2E` | Secondary pills & active segmented thumb |
+| `cardBorder` | `#2C2C2E` | Subtle `0.75dp` dark hairline |
+| `textPrimary` | `#F5F5F7` | Crisp off-white primary ink |
+| `textSecondary` | `#AEAEB2` | Secondary copy (7.8:1 on `#1C1C1E`) |
+| `textMuted` | `#8E8E93` | Quiet metadata (5.2:1 on `#1C1C1E`) |
+| `accent` | `#0A84FF` | Apple Dark Mode System Blue |
+| `accentContainer` | `#132842` | Tinted blue pill (`on: #64B0FF`) |
+| `success` | `#30D158` | Apple Dark Green |
+| `danger` | `#FF453A` | Apple Dark Red |
 
 ---
 
-## 3. Typography & Spacing Grid
-- **Display & App Titles:** `Bricolage Grotesque` (Bold, tight tracking `-0.9sp` to `-0.25sp`)
-- **UI Body & Descriptions:** `IBM Plex Sans` (Normal / SemiBold, comfortable `1.45`–`1.5` leading)
-- **Technical Specs, Indices, Versions, Sizes, Hashes, Keycap Labels:** `JetBrains Mono` with `fontFeatureSettings = "tnum"` (tabular figures everywhere)
-- **Spacing Scale:** Strict 8dp grid (`4, 8, 12, 16, 24, 32dp`).
-- **Corner Radii:** Crisp architectural radii — `4dp` badges, `8dp` keycaps, `10dp` cartridges/wells, `12dp` module cards, `16dp` bottom sheet drawers.
+## 2. Typography & Spacing Grid
+- **Display & Titles:** `Outfit` (bundled in `res/font/outfit.ttf`) — geometric modern sans for large titles, headers, and app names with tight display tracking (`-0.7sp` to `-0.2sp`).
+- **UI Body & Controls:** `Geist` (bundled in `res/font/geist.ttf`) — ultra-clean modern neo-grotesque for descriptions, buttons, tabs, and metadata.
+- **Checksums Only:** `JetBrains Mono` for SHA-256 hex digests.
+- **Tabular Figures:** `fontFeatureSettings = "tnum"` on all versions, file sizes, download percentages, and badges.
+- **Radii:** `12dp` search field, `14dp` app icon squircles, `16–18dp` grouped detail/settings cards, `20dp` app store cards, `24dp` bottom sheets, full capsules for CTAs and filter pills.
 
 ---
 
-## 4. Signature Hardware Components
-1. **PocketChassisBackground:** Matte anodized/ceramic bed with a `20dp` pitch micro-perforated dot-matrix grille and subtle margin registration lines.
-2. **PocketInstrumentTopDeck:** Solid Safety-Orange `H` emblem block, tight-tracked title, monospace live module telemetry (`HAHO STUDIO · 15 APPS`), optional `DEMO` caution stamp with LED pip, and beveled Settings keycap.
-3. **PocketConsoleBottomDock (Phone < 600dp) / HahoNavigationRail (Tablet ≥ 600dp):** Grounded hardware control dock housing recessed numbered deck keys (`01 STORE`, `02 UPDATES`) with Safety-Orange active LED bars and live counter badge.
-4. **AppStoreCard:** Numbered hardware faceplate (`01`..`15`), category code + status LED pip, `50dp` cartridge icon with top-right accent LED, bold title + monospace version/NEW/BETA stamps, physical `TactileKeycap` CTA, tagline, machined hairline divider, uppercase platform stamps, and tabular file size.
-5. **TactileKeycap & SegmentedLedProgressBar:** 3D bottom-lip keycaps that physically depress downward (`+2.5–3dp` Y travel) with snappy spring physics and haptic click. During APK download, switches into a recessed LCD bay with a live segmented LED bar gauge, tabular `%`, and tactile square Stop switch.
-6. **Adaptive App Icon:** Dual matte-charcoal hardware sliders forming an `H` with ivory crossbar and LED notch on solid `#FF4A00` International Safety Orange.
-
----
-
-## 5. Motion, Accessibility & Responsive Rules
-- **Touch Targets:** Minimum `48dp × 48dp` across all interactive controls.
-- **Reduced Motion:** Respects Android `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` (`snap()` fallback).
-- **Responsive Reflow:** 1-column list on `< 600dp` phones; 2-column grid + side `NavigationRail` on `>= 600dp` foldables/tablets (`widthIn(max = 1040.dp)`).
-- **Functional Guarantees Preserved:** Real OkHttp streaming APK downloader, SHA-256 verifier, Android `PackageInstaller` silent updates (API 31+) & dynamic `context.packageName` self-update, WorkManager notifications, Demo Mode toggle, ShareSheet, Pull-to-Refresh, and all `Modifier.testTag(...)` hooks.
+## 3. Key Components & Layouts
+1. **Large Title Header (`HahoStoreApp.kt`):** Clean spacious large bold title (`Haho Store` / `Updates`) + quiet circular Settings icon button.
+2. **Classic Apple Tab Bar (Phone < 600dp) / NavigationRail (Tablet ≥ 600dp):** Grounded crisp bar with `0.5dp` hairline divider, icon + sentence-case label, System Blue active tint, and red numeric badge on `Updates`.
+3. **App Store Cards (`AppStoreCard.kt`):** Pure white/graphite `20dp` cards with `56dp` squircle icon, clean title + version + quiet `New`/`Beta` capsule, iconic Apple `Install` / `Update` / `Open` capsule button or circular download ring with centered stop square, uncut 1–2 line tagline, and quiet `Platform · Size` footer.
+4. **App Detail Sheet (`AppDetailBottomSheet.kt`):** 68dp squircle icon, circular Share button, full-width Apple Blue CTA, 4-column App Store horizontal spec strip (`VERSION | SIZE | REQUIRES | RELEASED`), Silent-Update badge, clean preview carousel, inset grouped cards for `About`, `What's New`, `Verified by Haho Studio · SHA-256` with one-tap `Copy`, `Also on Desktop`, and clean Apple Red `Uninstall`.
+5. **Inset Grouped Settings (`SettingsBottomSheet.kt`):** Authentic iOS grouped inset cards with `UPDATES`, `INSTALLS`, `APPEARANCE`, and `TESTING` headers, crisp segmented controls, and Apple Green switches.
+6. **Adaptive Launcher Icon:** Minimalist pure white geometric `H` silhouette on solid Apple System Blue (`#027DFE`).

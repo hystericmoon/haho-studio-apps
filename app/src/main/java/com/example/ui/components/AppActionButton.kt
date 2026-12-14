@@ -9,7 +9,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -23,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,14 +45,11 @@ import com.example.R
 import com.example.data.model.AppInstallState
 import com.example.data.model.StoreAppItem
 import com.example.ui.theme.HahoTheme
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.tabular
 import kotlin.math.roundToInt
 
 /**
- * Pocket Instrument Tactile Keycap Action Button.
- * Physical beveled push-switches for Install / Update / Open / Links,
- * and a recessed segmented LED progress meter + square Stop switch during downloads.
+ * Apple App Store-inspired minimalist capsule CTA & circular download ring.
  */
 @Composable
 fun AppActionButton(
@@ -69,15 +63,16 @@ fun AppActionButton(
 ) {
     val colors = HahoTheme.colors
     val state = item.installState
-    val keycapHeight = if (fullWidth) 48.dp else 38.dp
+    val pillHeight = if (fullWidth) 48.dp else 34.dp
+    val pillShape = RoundedCornerShape(percent = 50)
     val baseSizeModifier = if (fullWidth) {
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
     } else {
         modifier
-            .defaultMinSize(minWidth = 92.dp, minHeight = 48.dp)
-            .widthIn(min = 92.dp)
+            .defaultMinSize(minWidth = 80.dp, minHeight = 48.dp)
+            .widthIn(min = 80.dp)
     }
 
     Box(
@@ -87,9 +82,9 @@ fun AppActionButton(
         AnimatedContent(
             targetState = state,
             transitionSpec = {
-                fadeIn(animationSpec = tween(140)) togetherWith fadeOut(animationSpec = tween(100))
+                fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
             },
-            label = "keycap_state_${item.entry.id}"
+            label = "cta_state_${item.entry.id}"
         ) { installState ->
             when (installState) {
                 is AppInstallState.Downloading -> {
@@ -101,79 +96,66 @@ fun AppActionButton(
                     val percent = (animatedProgress * 100f).roundToInt()
                     val cancelCd = stringResource(R.string.cd_cancel_download)
 
-                    Box(
-                        modifier = Modifier
-                            .then(
-                                if (fullWidth) Modifier.fillMaxWidth()
-                                else Modifier.widthIn(min = 96.dp, max = 114.dp)
-                            )
-                            .height(keycapHeight)
-                            .recessedWell(
-                                cornerRadius = 8.dp,
-                                fillColor = colors.recessedWell,
-                                borderColor = colors.accent
-                            )
-                            .semantics { contentDescription = "$cancelCd $percent%" }
-                            .tactilePress(travelDp = 1.5.dp, role = Role.Button, onClick = onCancel)
-                            .padding(horizontal = if (fullWidth) 14.dp else 8.dp)
-                            .testTag("cta_cancel_${item.entry.id}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    if (fullWidth) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(pillHeight)
+                                .clip(pillShape)
+                                .background(colors.accentContainer)
+                                .semantics { contentDescription = "$cancelCd $percent%" }
+                                .appleClickable(role = Role.Button, onClick = onCancel)
+                                .testTag("cta_cancel_${item.entry.id}"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (fullWidth) {
-                                        Text(
-                                            text = "LOADING APK",
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            color = colors.textMuted
-                                        )
-                                    }
-                                    Text(
-                                        text = "${percent}%",
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = if (fullWidth) 11.5.sp else 10.5.sp,
-                                        color = colors.accent,
-                                        maxLines = 1
-                                    )
-                                }
-                                SegmentedLedProgressBar(
+                                AppleDownloadRing(
                                     progress = animatedProgress,
-                                    activeColor = colors.accent,
-                                    trackColor = colors.cardBorder.copy(alpha = 0.6f),
-                                    segments = if (fullWidth) 16 else 6,
-                                    barHeight = if (fullWidth) 7.dp else 5.dp,
-                                    modifier = Modifier.fillMaxWidth()
+                                    ringSize = 24.dp,
+                                    strokeWidth = 2.5.dp
+                                )
+                                Text(
+                                    text = "Downloading $percent%",
+                                    style = MaterialTheme.typography.labelLarge.tabular().copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.5.sp
+                                    ),
+                                    color = colors.onAccentContainer,
+                                    maxLines = 1
                                 )
                             }
-
-                            // Tactile Stop square cap
-                            Box(
-                                modifier = Modifier
-                                    .size(if (fullWidth) 26.dp else 22.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(colors.dangerContainer),
-                                contentAlignment = Alignment.Center
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .height(pillHeight)
+                                .clip(pillShape)
+                                .background(colors.accentContainer)
+                                .semantics { contentDescription = "$cancelCd $percent%" }
+                                .appleClickable(role = Role.Button, onClick = onCancel)
+                                .padding(horizontal = 10.dp)
+                                .testTag("cta_cancel_${item.entry.id}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Stop,
-                                    contentDescription = null,
-                                    tint = colors.danger,
-                                    modifier = Modifier.size(if (fullWidth) 15.dp else 13.dp)
+                                AppleDownloadRing(
+                                    progress = animatedProgress,
+                                    ringSize = 20.dp,
+                                    strokeWidth = 2.dp
+                                )
+                                Text(
+                                    text = "$percent%",
+                                    style = MaterialTheme.typography.labelMedium.tabular().copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = colors.onAccentContainer,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -183,15 +165,12 @@ fun AppActionButton(
                 AppInstallState.Queued -> {
                     Box(
                         modifier = Modifier
-                            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 92.dp))
-                            .height(keycapHeight)
-                            .recessedWell(
-                                cornerRadius = 8.dp,
-                                fillColor = colors.recessedWell,
-                                borderColor = colors.cardBorder
-                            )
-                            .tactilePress(travelDp = 1.5.dp, role = Role.Button, onClick = onCancel)
-                            .padding(horizontal = 10.dp)
+                            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 80.dp))
+                            .height(pillHeight)
+                            .clip(pillShape)
+                            .background(colors.elevatedSurface)
+                            .appleClickable(role = Role.Button, onClick = onCancel)
+                            .padding(horizontal = 12.dp)
                             .testTag("cta_queued_${item.entry.id}"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -202,13 +181,13 @@ fun AppActionButton(
                             Icon(
                                 imageVector = Icons.Rounded.Schedule,
                                 contentDescription = null,
-                                tint = colors.betaAmber,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = stringResource(R.string.cta_queued).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.tabular().copy(
-                                    fontWeight = FontWeight.Bold
+                                text = stringResource(R.string.cta_queued),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = if (fullWidth) 14.5.sp else 13.sp
                                 ),
                                 color = colors.textSecondary,
                                 maxLines = 1
@@ -226,14 +205,11 @@ fun AppActionButton(
                     }
                     Box(
                         modifier = Modifier
-                            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 92.dp))
-                            .height(keycapHeight)
-                            .recessedWell(
-                                cornerRadius = 8.dp,
-                                fillColor = colors.recessedWell,
-                                borderColor = colors.accent.copy(alpha = 0.7f)
-                            )
-                            .padding(horizontal = 10.dp)
+                            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 80.dp))
+                            .height(pillHeight)
+                            .clip(pillShape)
+                            .background(colors.elevatedSurface)
+                            .padding(horizontal = 12.dp)
                             .testTag("cta_busy_${item.entry.id}"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -242,15 +218,14 @@ fun AppActionButton(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(13.dp),
+                                modifier = Modifier.size(14.dp),
                                 strokeWidth = 2.dp,
                                 color = colors.accent
                             )
                             Text(
-                                text = label.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.tabular().copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = if (fullWidth) 12.sp else 10.5.sp
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = if (fullWidth) 14.5.sp else 12.5.sp
                                 ),
                                 color = colors.textPrimary,
                                 maxLines = 1
@@ -260,12 +235,11 @@ fun AppActionButton(
                 }
 
                 is AppInstallState.Error -> {
-                    HardwareActionKeycap(
-                        text = stringResource(R.string.cta_retry).uppercase(),
+                    AppleCapsuleButton(
+                        text = stringResource(R.string.cta_retry),
                         containerColor = colors.dangerContainer,
                         contentColor = colors.danger,
-                        borderColor = colors.danger,
-                        height = keycapHeight,
+                        height = pillHeight,
                         fullWidth = fullWidth,
                         testTag = "cta_retry_${item.entry.id}",
                         onClick = onInstallOrUpdate
@@ -276,35 +250,34 @@ fun AppActionButton(
                 is AppInstallState.Installed -> {
                     when {
                         item.entry.isDesktopOnly -> {
-                            TactileKeycap(
-                                onClick = onOpenLinks,
-                                containerColor = colors.elevatedSurface,
-                                borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.45f),
-                                lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
+                            Box(
                                 modifier = Modifier
-                                    .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 92.dp))
-                                    .height(keycapHeight)
-                                    .testTag("cta_links_${item.entry.id}")
+                                    .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 80.dp))
+                                    .height(pillHeight)
+                                    .clip(pillShape)
+                                    .background(colors.elevatedSurface)
+                                    .appleClickable(role = Role.Button, onClick = onOpenLinks)
+                                    .padding(horizontal = 14.dp)
+                                    .testTag("cta_links_${item.entry.id}"),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Link,
                                         contentDescription = null,
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(14.dp)
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = stringResource(R.string.cta_links).uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.tabular().copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = if (fullWidth) 12.5.sp else 11.sp
+                                        text = stringResource(R.string.cta_links),
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = if (fullWidth) 15.sp else 13.5.sp
                                         ),
-                                        color = colors.textPrimary,
+                                        color = colors.accent,
                                         maxLines = 1
                                     )
                                 }
@@ -312,12 +285,11 @@ fun AppActionButton(
                         }
 
                         item.hasUpdate -> {
-                            HardwareActionKeycap(
-                                text = stringResource(R.string.cta_update).uppercase(),
-                                containerColor = colors.highContrastButton,
-                                contentColor = colors.onHighContrastButton,
-                                borderColor = colors.highContrastButton,
-                                height = keycapHeight,
+                            AppleCapsuleButton(
+                                text = stringResource(R.string.cta_update),
+                                containerColor = colors.accent,
+                                contentColor = colors.onAccent,
+                                height = pillHeight,
                                 fullWidth = fullWidth,
                                 testTag = "cta_update_${item.entry.id}",
                                 onClick = onInstallOrUpdate
@@ -325,12 +297,11 @@ fun AppActionButton(
                         }
 
                         item.isInstalled -> {
-                            HardwareActionKeycap(
-                                text = stringResource(R.string.cta_open).uppercase(),
+                            AppleCapsuleButton(
+                                text = stringResource(R.string.cta_open),
                                 containerColor = colors.elevatedSurface,
-                                contentColor = colors.textPrimary,
-                                borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.85f else 0.55f),
-                                height = keycapHeight,
+                                contentColor = colors.accent,
+                                height = pillHeight,
                                 fullWidth = fullWidth,
                                 testTag = "cta_open_${item.entry.id}",
                                 onClick = onOpen
@@ -338,12 +309,11 @@ fun AppActionButton(
                         }
 
                         else -> {
-                            HardwareActionKeycap(
-                                text = stringResource(R.string.cta_install).uppercase(),
-                                containerColor = colors.accent,
-                                contentColor = colors.onAccent,
-                                borderColor = lerp(colors.accent, Color.Black, 0.25f),
-                                height = keycapHeight,
+                            AppleCapsuleButton(
+                                text = stringResource(R.string.cta_install),
+                                containerColor = if (fullWidth) colors.accent else colors.accentContainer,
+                                contentColor = if (fullWidth) colors.onAccent else colors.onAccentContainer,
+                                height = pillHeight,
                                 fullWidth = fullWidth,
                                 testTag = "cta_install_${item.entry.id}",
                                 onClick = onInstallOrUpdate
@@ -357,40 +327,35 @@ fun AppActionButton(
 }
 
 @Composable
-private fun HardwareActionKeycap(
+private fun AppleCapsuleButton(
     text: String,
     containerColor: Color,
     contentColor: Color,
-    borderColor: Color,
     height: Dp,
     fullWidth: Boolean,
     testTag: String,
     onClick: () -> Unit
 ) {
-    val isDark = HahoTheme.colors.isDark
-    val lip = lerp(containerColor, Color.Black, if (isDark) 0.48f else 0.35f)
-    TactileKeycap(
-        onClick = onClick,
-        containerColor = containerColor,
-        borderColor = borderColor,
-        lipColor = lip,
-        cornerRadius = 8.dp,
-        lipDepth = 3.dp,
+    val shape = RoundedCornerShape(percent = 50)
+    Box(
         modifier = Modifier
-            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 92.dp))
+            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 80.dp))
             .height(height)
-            .testTag(testTag)
+            .clip(shape)
+            .background(containerColor)
+            .appleClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp)
+            .testTag(testTag),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.tabular().copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = if (fullWidth) 13.sp else 11.5.sp,
-                letterSpacing = 0.6.sp
+            style = MaterialTheme.typography.labelLarge.tabular().copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = if (fullWidth) 15.sp else 13.5.sp
             ),
             color = contentColor,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 14.dp)
+            maxLines = 1
         )
     }
 }

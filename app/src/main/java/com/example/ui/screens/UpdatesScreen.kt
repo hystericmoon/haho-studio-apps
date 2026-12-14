@@ -18,11 +18,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,8 +33,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,20 +43,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.StoreAppItem
 import com.example.ui.StoreUiState
 import com.example.ui.components.AppActionButton
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.AppStoreCard
-import com.example.ui.components.HardwareLedDot
-import com.example.ui.components.TactileKeycap
-import com.example.ui.components.hardwareModule
-import com.example.ui.components.recessedWell
-import com.example.ui.components.tactilePress
+import com.example.ui.components.appleCard
+import com.example.ui.components.appleClickable
 import com.example.ui.theme.HahoTheme
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,13 +92,13 @@ fun UpdatesScreen(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 12.dp,
+                    top = 8.dp,
                     bottom = bottomNavClearance
                 ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Self-Update Firmware Banner
+                // Self-Update Card
                 uiState.selfUpdateItem?.let { selfItem ->
                     item(
                         key = "self_update_banner",
@@ -131,13 +126,12 @@ fun UpdatesScreen(
                         )
                     }
 
-                    itemsIndexed(
+                    items(
                         items = uiState.pendingUpdateItems,
-                        key = { _, item -> "pending_${item.entry.id}" }
-                    ) { index, item ->
+                        key = { "pending_${it.entry.id}" }
+                    ) { item ->
                         AppStoreCard(
                             item = item,
-                            indexNumber = index + 1,
                             onCardClick = { onAppClick(item) },
                             onInstallOrUpdate = { onInstallOrUpdate(item) },
                             onOpen = { onOpenApp(item) },
@@ -166,34 +160,29 @@ fun UpdatesScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 2.dp),
+                                .padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            HardwareLedDot(color = colors.success, size = 7.dp)
                             Text(
-                                text = stringResource(R.string.section_up_to_date).uppercase(),
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
-                                letterSpacing = 0.7.sp,
+                                text = stringResource(R.string.section_up_to_date),
+                                style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "[${uiState.upToDateItems.size.toString().padStart(2, '0')}]",
-                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                text = "${uiState.upToDateItems.size}",
+                                style = MaterialTheme.typography.labelMedium.tabular(),
                                 color = colors.textMuted
                             )
                         }
                     }
 
-                    itemsIndexed(
+                    items(
                         items = uiState.upToDateItems,
-                        key = { _, item -> "uptodate_${item.entry.id}" }
-                    ) { index, item ->
+                        key = { "uptodate_${it.entry.id}" }
+                    ) { item ->
                         AppStoreCard(
                             item = item,
-                            indexNumber = index + 1,
                             onCardClick = { onAppClick(item) },
                             onInstallOrUpdate = { onInstallOrUpdate(item) },
                             onOpen = { onOpenApp(item) },
@@ -221,106 +210,74 @@ private fun SelfUpdateBannerCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 3.dp)
-            .hardwareModule(
-                cornerRadius = 12.dp,
+            .appleCard(
+                cornerRadius = 20.dp,
                 surfaceColor = colors.cardSurface,
-                borderColor = colors.accent,
-                lipDepth = 3.dp
+                borderColor = colors.accent.copy(alpha = 0.35f),
+                elevation = 1.dp
             )
-            .tactilePress(
-                travelDp = 1.5.dp,
+            .appleClickable(
+                pressedScale = 0.985f,
                 role = Role.Button,
                 hapticOnClick = false,
                 onClick = onCardClick
             )
+            .padding(16.dp)
             .testTag("self_update_banner_card")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Industrial Safety-Orange top bar
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.accent)
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                AppIconBadge(
+                    app = item.entry,
+                    size = 52.dp,
+                    cornerRadius = 13.dp
+                )
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = colors.onAccent,
-                        modifier = Modifier.size(13.dp)
+                    Text(
+                        text = "Store Update · v$targetVersion",
+                        style = MaterialTheme.typography.labelMedium.tabular().copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.accent
                     )
                     Text(
-                        text = "STORE FIRMWARE UPDATE",
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        letterSpacing = 0.8.sp,
-                        color = colors.onAccent
+                        text = stringResource(R.string.self_update_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = "V$targetVersion",
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    color = colors.onAccent
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                AppActionButton(
+                    item = item,
+                    onInstallOrUpdate = onUpdate,
+                    onOpen = onOpen,
+                    onCancel = onCancel,
+                    onOpenLinks = onCardClick
                 )
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppIconBadge(
-                        app = item.entry,
-                        size = 46.dp,
-                        cornerRadius = 9.dp
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.self_update_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (changelog.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = changelog,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    AppActionButton(
-                        item = item,
-                        onInstallOrUpdate = onUpdate,
-                        onOpen = onOpen,
-                        onCancel = onCancel,
-                        onOpenLinks = onCardClick
-                    )
-                }
+            if (changelog.isNotBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = changelog,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -338,39 +295,31 @@ private fun PendingUpdatesHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp),
+            .padding(start = 4.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            HardwareLedDot(color = colors.accent, size = 7.dp)
-            Text(
-                text = titleText.uppercase(),
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
-                letterSpacing = 0.6.sp,
-                color = colors.textPrimary
-            )
-        }
+        Text(
+            text = titleText,
+            style = MaterialTheme.typography.titleMedium.tabular(),
+            color = colors.textPrimary
+        )
 
-        TactileKeycap(
-            onClick = onUpdateAll,
-            enabled = !isRunning,
-            containerColor = if (isRunning) colors.elevatedSurface else colors.accent,
-            borderColor = if (isRunning) colors.cardBorder else lerp(colors.accent, Color.Black, 0.25f),
-            lipColor = if (isRunning) colors.cardBorder else lerp(colors.accent, Color.Black, 0.45f),
-            cornerRadius = 8.dp,
-            lipDepth = 2.5.dp,
+        Box(
             modifier = Modifier
-                .height(38.dp)
-                .testTag("update_all_button")
+                .height(34.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(if (isRunning) colors.elevatedSurface else colors.accentContainer)
+                .appleClickable(
+                    enabled = !isRunning,
+                    role = Role.Button,
+                    onClick = onUpdateAll
+                )
+                .padding(horizontal = 14.dp)
+                .testTag("update_all_button"),
+            contentAlignment = Alignment.Center
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -382,12 +331,9 @@ private fun PendingUpdatesHeader(
                     )
                 }
                 Text(
-                    text = if (isRunning) "UPDATING…" else stringResource(R.string.cta_update_all).uppercase(),
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.5.sp,
-                    color = if (isRunning) colors.textSecondary else colors.onAccent
+                    text = if (isRunning) "Updating…" else stringResource(R.string.cta_update_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isRunning) colors.textSecondary else colors.onAccentContainer
                 )
             }
         }
@@ -404,29 +350,20 @@ private fun AllCaughtUpCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 3.dp)
-            .hardwareModule(
-                cornerRadius = 12.dp,
-                surfaceColor = colors.cardSurface,
-                borderColor = colors.cardBorder,
-                lipDepth = 3.dp
-            )
+            .appleCard(cornerRadius = 22.dp, elevation = 1.dp)
             .testTag("all_caught_up_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 28.dp),
+                .padding(horizontal = 24.dp, vertical = 34.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .recessedWell(
-                        cornerRadius = 10.dp,
-                        fillColor = colors.successContainer,
-                        borderColor = colors.success
-                    ),
+                    .clip(CircleShape)
+                    .background(colors.successContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -438,17 +375,6 @@ private fun AllCaughtUpCard(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = "STATUS · NOMINAL",
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 1.sp,
-                color = colors.success
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = stringResource(R.string.all_caught_up_title),
@@ -466,48 +392,48 @@ private fun AllCaughtUpCard(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            TactileKeycap(
-                onClick = onCheckNow,
-                enabled = !isChecking,
-                containerColor = colors.elevatedSurface,
-                borderColor = colors.strongBorder.copy(alpha = if (colors.isDark) 0.8f else 0.5f),
-                lipColor = if (colors.isDark) Color(0xFF0A0B0D) else colors.cardBorder,
+            Box(
                 modifier = Modifier
-                    .height(44.dp)
-                    .testTag("updates_check_now_button")
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(colors.accentContainer)
+                    .appleClickable(
+                        enabled = !isChecking,
+                        role = Role.Button,
+                        onClick = onCheckNow
+                    )
+                    .padding(horizontal = 20.dp)
+                    .testTag("updates_check_now_button"),
+                contentAlignment = Alignment.Center
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     if (isChecking) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(15.dp),
                             strokeWidth = 2.dp,
-                            color = colors.accent
+                            color = colors.onAccentContainer
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
-                            tint = colors.accent,
+                            tint = colors.onAccentContainer,
                             modifier = Modifier.size(17.dp)
                         )
                     }
                     Text(
                         text = if (isChecking) {
-                            stringResource(R.string.cta_checking).uppercase()
+                            stringResource(R.string.cta_checking)
                         } else {
-                            stringResource(R.string.cta_check_now).uppercase()
+                            stringResource(R.string.cta_check_now)
                         },
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.5.sp,
-                        letterSpacing = 0.6.sp,
-                        color = colors.textPrimary
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onAccentContainer
                     )
                 }
             }
